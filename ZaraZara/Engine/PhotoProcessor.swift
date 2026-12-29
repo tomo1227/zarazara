@@ -52,6 +52,8 @@ final class PhotoProcessor {
   /// Rendered once per photo: redrawing must not convert the pixels again.
   private(set) var originalImage: CGImage?
   private(set) var resultImage: CGImage?
+  /// The camera's preview of a RAW file, until ``originalImage`` is there.
+  private(set) var previewImage: CGImage?
   private(set) var elapsedSeconds: Double?
   /// Fraction (0...1) of the current denoise run, for progress display.
   private(set) var progress: Double = 0
@@ -59,6 +61,7 @@ final class PhotoProcessor {
   private(set) var source: PhotoSource?
 
   private var task: Task<Void, Never>?
+  private var previewTask: Task<Void, Never>?
   private var fileURL: URL?
   /// Called when a denoise run ends with a result or an error.
   @ObservationIgnored var onFinish: (() -> Void)?
@@ -110,6 +113,12 @@ final class PhotoProcessor {
     reset()
     fileURL = url
     phase = .loading
+    // Does not wait for the photos that are decoded before this one.
+    previewTask = Task {
+      let preview = await PhotoLoader.embeddedPreview(ofFileAt: url)
+      guard !Task.isCancelled, phase == .loading else { return }
+      previewImage = preview
+    }
     task = Task {
       do {
         let loaded = try await PhotoDecoder.shared.load(fileAt: url, savedResult: savedResult)
@@ -117,6 +126,7 @@ final class PhotoProcessor {
         source = loaded.source
         original = loaded.source.buffer
         originalImage = loaded.image
+        previewImage = nil
         if let saved = loaded.result {
           result = saved.buffer
           resultImage = loaded.resultImage
@@ -186,6 +196,9 @@ final class PhotoProcessor {
   func cancel() {
     task?.cancel()
     task = nil
+    previewTask?.cancel()
+    previewTask = nil
+    previewImage = nil
     if isBusy { phase = .idle }
   }
 

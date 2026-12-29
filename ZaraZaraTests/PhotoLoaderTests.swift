@@ -130,6 +130,35 @@ final class PhotoLoaderTests: XCTestCase {
     XCTAssertLessThan(sums[0], sums[1] * 1.5, "red against green")
   }
 
+  /// The preview is there first, and the developed photo replaces it.
+  @MainActor
+  func testRawPreviewIsShownUntilThePhotoIsDeveloped() async throws {
+    let url = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../testdata/ALP05485.ARW").standardizedFileURL
+    try XCTSkipUnless(FileManager.default.isReadableFile(atPath: url.path), "No sample photo")
+    let processor = PhotoProcessor()
+    let start = ContinuousClock.now
+    processor.load(fileAt: url)
+    while processor.isBusy, processor.previewImage == nil {
+      try await Task.sleep(for: .milliseconds(5))
+    }
+    print("Preview after", ContinuousClock.now - start)
+    let preview = try XCTUnwrap(processor.previewImage)
+    XCTAssertEqual(processor.phase, .loading)
+    XCTAssertLessThan(preview.width, preview.height)
+    await processor.waitUntilSettled()
+    print("Photo after", ContinuousClock.now - start)
+    XCTAssertNil(processor.previewImage)
+    let photo = try XCTUnwrap(processor.originalImage)
+    XCTAssertEqual(photo.width, 4000)
+    XCTAssertEqual(photo.height, 6000)
+  }
+
+  func testOtherFilesHaveNoEmbeddedPreview() async throws {
+    let preview = await PhotoLoader.embeddedPreview(ofFileAt: try makePhoto().url)
+    XCTAssertNil(preview)
+  }
+
   // MARK: - Corrupt input
 
   func testLoadCorruptDataThrowsInsteadOfCrashing() {

@@ -79,18 +79,17 @@ enum PhotoLoader {
         try? PropertyListSerialization.data(fromPropertyList: $0, format: .binary, options: 0)
       }
 
-      let image: CGImage
+      let buffer: PhotoBuffer
       var usedDecoder: CIRAWDecoderVersion?
       if let type, isRAW {
-        (image, usedDecoder) = try decodeRaw(data: data, type: type, decoder: rawDecoder)
+        (buffer, usedDecoder) = try decodeRaw(data: data, type: type, decoder: rawDecoder)
       } else {
         guard let unrotated = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
           throw decodeFailed
         }
-        image = try oriented(unrotated, orientation: orientation)
+        buffer = try PhotoCodec.buffer(from: oriented(unrotated, orientation: orientation))
       }
 
-      let buffer = try PhotoCodec.buffer(from: image)
       return PhotoSource(
         buffer: buffer,
         exifOrientation: orientation,
@@ -114,6 +113,25 @@ enum PhotoLoader {
   /// Whether files with this extension are treated as camera RAW.
   static func isRaw(filenameExtension: String) -> Bool {
     UTType(filenameExtension: filenameExtension)?.conforms(to: .rawImage) == true
+  }
+
+  /// The upright preview that the camera stored in a RAW file, to show while
+  /// the file is developed. `nil` for other files and for tiny previews.
+  @concurrent
+  static func embeddedPreview(ofFileAt url: URL) async -> CGImage? {
+    guard isRaw(filenameExtension: url.pathExtension),
+      let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+      let preview = CGImageSourceCreateThumbnailAtIndex(
+        source, 0,
+        [
+          // Making one would develop the file.
+          kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
+          kCGImageSourceCreateThumbnailWithTransform: true,
+          kCGImageSourceThumbnailMaxPixelSize: 2048,
+        ] as CFDictionary),
+      max(preview.width, preview.height) >= 1000
+    else { return nil }
+    return preview
   }
 
   /// The decoder version to develop a RAW file with, or `nil` for other files.
@@ -153,21 +171,30 @@ enum PhotoLoader {
 
   /// Decodes a RAW with `CIRAWFilter`; only the decoder version is chosen. The
   /// output is already upright, so EXIF orientation must not be applied a
-  /// second time.
+  /// second time. Rendering straight into the buffer saves a copy of the photo.
   private static func decodeRaw(
     data: Data, type: UTType, decoder: CIRAWDecoderVersion?
-  ) throws -> (image: CGImage, decoder: CIRAWDecoderVersion) {
+  ) throws -> (buffer: PhotoBuffer, decoder: CIRAWDecoderVersion) {
     guard let filter = CIRAWFilter(imageData: data, identifierHint: type.identifier) else {
       throw decodeFailed
     }
     let decoder = decoder ?? preferredDecoder(of: filter)
     filter.decoderVersion = decoder
-    guard let image = filter.outputImage,
-      !image.extent.isEmpty, !image.extent.isInfinite,
-      let rendered = context.createCGImage(
-        image, from: image.extent.integral, format: .RGBA16, colorSpace: image.colorSpace)
-    else { throw decodeFailed }
-    return (rendered, decoder)
+    guard let image = filter.outputImage, !image.extent.isEmpty, !image.extent.isInfinite else {
+      throw decodeFailed
+    }
+    let bounds = image.extent.integral
+    let (width, height) = (Int(bounds.width), Int(bounds.height))
+    var pixels = [UInt16](repeating: 0, count: width * height * 4)
+    pixels.withUnsafeMutableBytes { bytes in
+      guard let base = bytes.baseAddress else { return }
+      context.render(
+        image, toBitmap: base, rowBytes: width * 8, bounds: bounds, format: .RGBA16,
+        colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+    }
+    // Failing to render only leaves the pixels as they were, without opacity.
+    guard pixels.last == .max else { throw decodeFailed }
+    return (PhotoBuffer(width: width, height: height, pixels: pixels), decoder)
   }
 
   /// Applies EXIF orientation exactly once and normalizes the extent origin

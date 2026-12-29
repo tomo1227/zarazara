@@ -41,7 +41,7 @@ struct PhotoCompareView: View {
           Button("Dismiss") { processor.dismissError() }
         }
       }
-    } else if processor.phase == .loading {
+    } else if processor.phase == .loading, processor.previewImage == nil {
       ProgressView("Loading photo…")
     } else {
       CompareCanvas(state: $comparison)
@@ -50,7 +50,19 @@ struct PhotoCompareView: View {
   }
 
   @ViewBuilder private var progress: some View {
-    if case .processing(let algorithm) = processor.phase {
+    if processor.phase == .loading {
+      HStack(spacing: 8) {
+        ProgressView()
+          .controlSize(.small)
+        Text("Loading photo…")
+          .font(.callout)
+      }
+      .padding(.horizontal, 12)
+      .padding(.vertical, 8)
+      .background(.regularMaterial, in: Capsule())
+      .frame(maxHeight: .infinity, alignment: .bottom)
+      .padding(.bottom, 12)
+    } else if case .processing(let algorithm) = processor.phase {
       VStack(spacing: 12) {
         ProgressView(value: processor.progress)
           .frame(width: 200)
