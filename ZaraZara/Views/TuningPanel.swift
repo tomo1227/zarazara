@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Sliders for the denoising parameters, mirroring the CLI flags.
 struct TuningPanel: View {
+  /// The noise sigma when it is first set manually.
+  private static let initialSigma = 0.1
+
   @Environment(PhotoLibrary.self) private var library
   @Environment(PhotoProcessor.self) private var processor
   @Environment(TuningModel.self) private var tuningModel
@@ -32,10 +35,12 @@ struct TuningPanel: View {
       }
       Section {
         strengthSlider(
-          "Luminance", value: $tuning.value.luminanceStrength
+          "Luminance", value: $tuning.value.luminanceStrength,
+          default: Tuning().luminanceStrength
         )
         strengthSlider(
-          "Chroma", value: $tuning.value.chromaStrength
+          "Chroma", value: $tuning.value.chromaStrength,
+          default: Tuning().chromaStrength
         )
       } header: {
         Text("Strength")
@@ -45,7 +50,8 @@ struct TuningPanel: View {
       if let detailEffect = tuningModel.value.algorithm.detailEffect {
         Section {
           strengthSlider(
-            "Detail preservation", value: $tuning.value.detailPreservation
+            "Detail preservation", value: $tuning.value.detailPreservation,
+            default: Tuning().detailPreservation
           )
         } footer: {
           Text(detailEffect)
@@ -101,20 +107,10 @@ struct TuningPanel: View {
   private var noiseSection: some View {
     Section {
       Toggle("Set noise level manually", isOn: manualBinding)
-      if let sigma = tuningModel.value.manualNoiseSigma {
+      if tuningModel.value.manualNoiseSigma != nil {
         LabeledContent("Noise sigma") {
-          Slider(
-            value: sigmaBinding,
-            in: 0...1,
-            step: 0.01
-          ) {
-            Text("Noise sigma")
-          } minimumValueLabel: {
-            Text(sigma, format: .number.precision(.fractionLength(2)))
-          } maximumValueLabel: {
-            Text("1")
-          }
-          .labelsHidden()
+          ResettableSlider(
+            title: "Noise sigma", value: sigmaBinding, defaultValue: Self.initialSigma, step: 0.01)
         }
       }
     } header: {
@@ -125,21 +121,10 @@ struct TuningPanel: View {
   }
 
   private func strengthSlider(
-    _ title: LocalizedStringResource, value: Binding<Double>
+    _ title: LocalizedStringResource, value: Binding<Double>, default defaultValue: Double
   ) -> some View {
     LabeledContent(title) {
-      Slider(
-        value: value,
-        in: 0...1,
-        step: 0.05
-      ) {
-        Text(title)
-      } minimumValueLabel: {
-        Text(value.wrappedValue, format: .number.precision(.fractionLength(2)))
-      } maximumValueLabel: {
-        Text("1")
-      }
-      .labelsHidden()
+      ResettableSlider(title: title, value: value, defaultValue: defaultValue, step: 0.05)
     }
   }
 
@@ -147,14 +132,14 @@ struct TuningPanel: View {
     Binding(
       get: { tuningModel.value.manualNoiseSigma != nil },
       set: { enabled in
-        tuningModel.value.manualNoiseSigma = enabled ? 0.1 : nil
+        tuningModel.value.manualNoiseSigma = enabled ? Self.initialSigma : nil
       }
     )
   }
 
   private var sigmaBinding: Binding<Double> {
     Binding(
-      get: { tuningModel.value.manualNoiseSigma ?? 0.1 },
+      get: { tuningModel.value.manualNoiseSigma ?? Self.initialSigma },
       set: { tuningModel.value.manualNoiseSigma = $0 }
     )
   }

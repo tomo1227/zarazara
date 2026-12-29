@@ -169,6 +169,66 @@ final class SettingsTests: XCTestCase {
       XCTAssertEqual(move(4, -3), 1)
     }
 
+    /// Sends real mouse events: the slider tracks the mouse itself.
+    @MainActor
+    func testDoubleClickingTheThumbResetsTheSlider() async throws {
+      let model = TuningModel()
+      let width: CGFloat = 400
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: width, height: 60),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+      window.isReleasedWhenClosed = false
+      window.contentView = NSHostingView(rootView: SliderRoot(model: model))
+      window.makeKeyAndOrderFront(nil)
+      defer { window.close() }
+      try await Task.sleep(for: .milliseconds(500))
+      let reader = try XCTUnwrap(
+        window.contentView.flatMap { Self.descendant(of: $0, as: DoubleClickReaderView.self) })
+      func click(at value: Double, count: Int) async throws {
+        let x = SliderThumb.center(value: value, width: reader.bounds.width)
+        let point = reader.convert(CGPoint(x: x, y: reader.bounds.midY), to: nil)
+        for number in 1...count {
+          for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try XCTUnwrap(
+              NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: number, pressure: 1))
+            NSApp.postEvent(event, atStart: false)
+          }
+          try await Task.sleep(for: .milliseconds(150))
+        }
+        try await Task.sleep(for: .milliseconds(200))
+      }
+
+      model.value.luminanceStrength = 0.3
+      try await Task.sleep(for: .milliseconds(200))
+      try await click(at: 0.3, count: 1)
+      XCTAssertEqual(model.value.luminanceStrength, 0.3, accuracy: 0.051)
+      try await click(at: model.value.luminanceStrength, count: 2)
+      XCTAssertEqual(model.value.luminanceStrength, 0.8)
+      // Beside the thumb, the clicks move it as before.
+      try await click(at: 0.5, count: 2)
+      XCTAssertEqual(model.value.luminanceStrength, 0.5, accuracy: 0.051)
+    }
+
+    @MainActor
+    private static func descendant<T: NSView>(of view: NSView, as type: T.Type) -> T? {
+      if let view = view as? T { return view }
+      return view.subviews.lazy.compactMap { descendant(of: $0, as: type) }.first
+    }
+
+    private struct SliderRoot: View {
+      @Bindable var model: TuningModel
+      var body: some View {
+        ResettableSlider(
+          title: "Luminance", value: $model.value.luminanceStrength, defaultValue: 0.8, step: 0.05
+        )
+        .padding()
+      }
+    }
+
     /// Sends real key events to the window of the app's views.
     @MainActor
     func testArrowKeysMoveBetweenPhotos() async throws {
