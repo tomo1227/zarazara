@@ -318,6 +318,7 @@ name = "denoise-ffi"
 version = "0.1.0"
 dependencies = [
  "denoise-core",
+ "denoise-raw",
 ]
 
 [[package]]

@@ -138,7 +138,8 @@ cargo run --release -p denoise -- input.ARW -o output.tiff \
 - DRUNetはFFDNetと同じ方法でノイズ量を決めます。モデルが大きく、2400万画素の写真ではFFDNetの約5倍の時間がかかりました。
 - Pro RAW Denoiseはアプリ専用で、現像前のセンサーの値からノイズを取り除きます。結果をRAWファイルのコピーに書き戻し、処理前と同じAppleの現像処理に渡します。元のファイルは変更しません。ノイズ量は写真ごとに自動で推定します。`Detail preservation` は0.7で推定どおりのノイズ量を使い、上げると弱く、下げると強く処理します。
 - 学習型ノンローカルもPro RAW Denoiseと同じ方法でRAWを処理します。似た部分を探してまとめて処理するネットワークで、Pro RAW Denoiseの約3倍の時間がかかりました。ノイズ量の推定にはPro RAW Denoiseのネットワークも使います。ほとんど真っ暗な写真では、輝点が残り、色が変わることがあります。
-- Pro RAW Denoiseと学習型ノンローカルで使えるのは、非圧縮でベイヤー配列のRAW（ARW、DNGなどTIFF形式のもの）だけです。圧縮RAW、X-Trans、Apple ProRAWはエラーになります。実写ではSony a7 IIIの非圧縮ARW 2枚だけで確認しました。強いノイズの暗部には、筆跡のような細かい模様が残ることがあります。
+- Pro RAW Denoiseと学習型ノンローカルで使えるのは、非圧縮でベイヤー配列のRAW（ARW、DNGなどTIFF形式のもの）と、macOSアプリでのCanon CR3です。それ以外の圧縮RAW、X-Trans、Apple ProRAWはエラーになります。実写ではSony a7 IIIの非圧縮ARW 2枚だけで確認しました。強いノイズの暗部には、筆跡のような細かい模様が残ることがあります。
+- CR3は、LibRawで非圧縮のDNGに変換してからPro RAW Denoiseと学習型ノンローカルで処理します。DNGはAppleの現像でCR3とわずかに色が変わるため、この2つの結果と比べる処理前の写真も、同じDNGから現像したものになります。変換したファイルは処理が終わると削除します。Canon EOS R5の高ISOのCR3で確認しました。iOSアプリでは使えません。
 - YONDの作者はノイズ推定（CNE）と変換（EM-VST）のソースコードを公開していないため、論文の数式から実装しました。作者の実装と結果が一致するかは確認していません。
 - 自動推定は画像全体から最大262,144個の不透明な2×2領域を選びます。輝度と各色差のノイズは別々に推定します。テクスチャやJPEG圧縮による影響を受けるため、必要に応じて `--noise-sigma` を指定してください。手動指定した値は各成分に同じ値が使われます。
 - 画像全体と中間バッファをメモリに保持します。タイル処理、進捗率、キャンセルは未実装です。引数解析エラーやLibRaw内部の診断はJSON Lines形式にならない場合があります。
@@ -169,7 +170,7 @@ Sony a7 IIIの実写サンプルを使うテストは、画像が大きいため
 ZARAZARA_RAW_FIXTURE=/path/to/Sony-a7III.ARW cargo test --release -p denoise --test cli sony_arw_is_denoised_to_16_bit_tiff -- --ignored
 ```
 
-RAW処理には、MITライセンスのrsrawと、それに同梱されるLibRawを使用します。LibRawはLGPL 2.1またはCDDL 1.0の条件を選択でき、配布時には選択したライセンスへの対応が必要です。
+RAW処理には、MITライセンスのrsrawと、それに同梱されるLibRawを使用します。LibRawはLGPL 2.1またはCDDL 1.0の条件を選択でき、配布時には選択したライセンスへの対応が必要です。macOSアプリにも含まれ、CDDL 1.0を選択しています。
 
 DnCNNとFFDNetの学習済み重みは、MITライセンスの [KAIR](https://github.com/cszn/KAIR) が配布する `dncnn_color_blind`、`dncnn_gray_blind`、`ffdnet_color` を `tools/convert_kair_weights.py` で変換したものです。ライセンスは [KAIR-LICENSE.txt](ZaraZara/Models/KAIR-LICENSE.txt) にあります。
 

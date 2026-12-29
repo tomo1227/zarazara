@@ -21,7 +21,7 @@ struct CompareCanvas: View {
 
   var body: some View {
     ZStack {
-      if let original = processor.originalImage ?? processor.previewImage {
+      if let original = processor.comparedImage ?? processor.previewImage {
         CompareSlider(
           baseline: baseline ?? original, denoised: processor.shownResult?.image,
           split: $state.split, zoom: $state.zoom

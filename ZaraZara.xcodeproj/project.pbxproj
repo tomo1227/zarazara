@@ -660,6 +660,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "-lc++";
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tomokiota.zarazara;
 				PRODUCT_NAME = ZaraZara;
@@ -695,6 +696,7 @@
 				);
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0.0;
+				OTHER_LDFLAGS = "-lc++";
 				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tomokiota.zarazara;
 				PRODUCT_NAME = ZaraZara;

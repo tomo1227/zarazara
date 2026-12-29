@@ -1,0 +1,4 @@
+# Matches the deployment target of the macOS app. The C++ code of LibRaw is
+# otherwise built for the version of the SDK, which the linker warns about.
+[env]
+MACOSX_DEPLOYMENT_TARGET = "27.0"

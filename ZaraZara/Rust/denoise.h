@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <TargetConditionals.h>
 
 enum {
     ZARAZARA_BILATERAL = 0,
@@ -110,5 +111,17 @@ int32_t zarazara_denoise_bayer16(uint16_t *mosaic, size_t sample_count,
                                  ZarazaraNetworkFn network,
                                  ZarazaraNetworkFn map_network,
                                  ZarazaraProgressFn progress, void *context);
+
+#if TARGET_OS_OSX
+/*
+ * Converts a RAW file with a Bayer pattern, such as CR3, to an uncompressed
+ * DNG file. On success `dng` and `dng_size` receive a buffer to release with
+ * zarazara_free_dng; they are unchanged on errors.
+ */
+int32_t zarazara_convert_to_dng(const uint8_t *raw, size_t raw_size,
+                                uint8_t **dng, size_t *dng_size);
+
+void zarazara_free_dng(uint8_t *dng, size_t dng_size);
+#endif
 
 #endif

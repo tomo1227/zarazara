@@ -10,6 +10,7 @@ private actor PhotoDecoder {
     let image: CGImage?
     let result: DenoisedPhoto?
     let resultImage: CGImage?
+    let convertedImage: CGImage?
   }
 
   static let shared = PhotoDecoder()
@@ -23,9 +24,15 @@ private actor PhotoDecoder {
     try Task.checkCancellation()
     let source = try PhotoLoader.load(fileAt: url, rawDecoder: rawDecoder)
     let result = savedResult()
+    var convertedImage: CGImage?
+    if let result, RawConverter.isNeeded(for: url, algorithm: result.tuning.algorithm) {
+      convertedImage = try? RawConverter.withConverted(fileAt: url, decoder: rawDecoder) {
+        $0.source.buffer.displayImage
+      }
+    }
     return Loaded(
       source: source, image: source.buffer.displayImage, result: result,
-      resultImage: result?.buffer.displayImage)
+      resultImage: result?.buffer.displayImage, convertedImage: convertedImage)
   }
 }
 
@@ -54,6 +61,9 @@ final class PhotoProcessor {
   private(set) var resultImage: CGImage?
   /// The camera's preview of a RAW file, until ``originalImage`` is there.
   private(set) var previewImage: CGImage?
+  /// The photo that the shown result was made from, if it was developed from
+  /// a converted RAW file and so differs from ``originalImage``.
+  private var convertedImage: CGImage?
   private(set) var elapsedSeconds: Double?
   /// Fraction (0...1) of the current denoise run, for progress display.
   private(set) var progress: Double = 0
@@ -85,6 +95,11 @@ final class PhotoProcessor {
       return (previousImage, previousTuning)
     }
     return nil
+  }
+
+  /// The photo before denoising, to compare with ``shownResult``.
+  var comparedImage: CGImage? {
+    shownResult == nil ? originalImage : convertedImage ?? originalImage
   }
 
   var isBusy: Bool {
@@ -130,6 +145,7 @@ final class PhotoProcessor {
         if let saved = loaded.result {
           result = saved.buffer
           resultImage = loaded.resultImage
+          convertedImage = loaded.convertedImage
           resultTuning = saved.tuning
           elapsedSeconds = saved.seconds
         }
@@ -156,10 +172,10 @@ final class PhotoProcessor {
     task = Task {
       do {
         let startedAt = Date()
-        let (output, seconds, image) = try await Task.detached(priority: .userInitiated) {
-          let output = try Engine.denoise(
-            source, settings: tuning, rawFile: rawFile, rawDecoder: rawDecoder
-          ) { fraction in
+        let (output, seconds, image, converted) = try await Task.detached(
+          priority: .userInitiated
+        ) {
+          let report: @Sendable (Double) -> Void = { fraction in
             // Called on the denoising thread; hop to the main actor. The
             // task may already be cancelled, which is fine: updates are
             // harmless while the run unwinds.
@@ -168,12 +184,32 @@ final class PhotoProcessor {
               self.progress = fraction
             }
           }
+          let output: PhotoBuffer
+          var converted: CGImage?
+          if let rawFile, RawConverter.isNeeded(for: rawFile, algorithm: tuning.algorithm) {
+            (output, converted) = try RawConverter.withConverted(
+              fileAt: rawFile, decoder: rawDecoder
+            ) {
+              let photo = $0.source.buffer
+              return (
+                try Engine.denoise(
+                  photo, settings: tuning, rawFile: $0.url, rawDecoder: rawDecoder,
+                  progress: report),
+                photo.displayImage
+              )
+            }
+          } else {
+            output = try Engine.denoise(
+              source, settings: tuning, rawFile: rawFile, rawDecoder: rawDecoder,
+              progress: report)
+          }
           let seconds = Date().timeIntervalSince(startedAt)
-          return (output, seconds, output.displayImage)
+          return (output, seconds, output.displayImage, converted)
         }.value
         guard !Task.isCancelled else { return }
         result = output
         resultImage = image
+        convertedImage = converted
         resultTuning = tuning
         elapsedSeconds = seconds
         hasUnsavedResult = true
@@ -215,6 +251,7 @@ final class PhotoProcessor {
     originalImage = nil
     previousImage = nil
     previousTuning = nil
+    convertedImage = nil
     clearResult()
     phase = .idle
   }

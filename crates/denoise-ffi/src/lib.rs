@@ -209,6 +209,57 @@ pub unsafe extern "C" fn zarazara_denoise_bayer16(
     result.unwrap_or(3)
 }
 
+/// Converts a RAW file with a Bayer pattern to an uncompressed DNG file. On
+/// success `dng` and `dng_size` receive a buffer to release with
+/// [`zarazara_free_dng`].
+///
+/// # Safety
+/// `raw` must be readable for `raw_size` bytes, and `dng` and `dng_size` must
+/// be aligned and writable.
+#[cfg(target_os = "macos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zarazara_convert_to_dng(
+    raw: *const u8,
+    raw_size: usize,
+    dng: *mut *mut u8,
+    dng_size: *mut usize,
+) -> i32 {
+    let result = std::panic::catch_unwind(move || {
+        if raw.is_null()
+            || raw_size == 0
+            || raw_size > isize::MAX as usize
+            || dng.is_null()
+            || dng_size.is_null()
+        {
+            return 1;
+        }
+        // The caller guarantees a readable buffer.
+        let raw = unsafe { std::slice::from_raw_parts(raw, raw_size) };
+        let Ok(file) = denoise_raw::to_dng(raw) else {
+            return 2;
+        };
+        let file = Box::leak(file.into_boxed_slice());
+        unsafe {
+            dng_size.write(file.len());
+            dng.write(file.as_mut_ptr());
+        }
+        0
+    });
+    result.unwrap_or(3)
+}
+
+/// Releases a buffer from [`zarazara_convert_to_dng`].
+///
+/// # Safety
+/// The arguments must come from one successful call, and be passed only once.
+#[cfg(target_os = "macos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zarazara_free_dng(dng: *mut u8, dng_size: usize) {
+    if !dng.is_null() {
+        drop(unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(dng, dng_size)) });
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 unsafe fn denoise_ffi(
     input: *const u16,

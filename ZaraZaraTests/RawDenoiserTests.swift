@@ -131,6 +131,49 @@ final class RawDenoiserTests: XCTestCase {
     }
   }
 
+  #if os(macOS)
+    func testOnlyCR3IsConverted() {
+      func isNeeded(_ name: String, _ algorithm: DenoiseAlgorithm) -> Bool {
+        RawConverter.isNeeded(for: URL(filePath: "/tmp/\(name)"), algorithm: algorithm)
+      }
+      XCTAssertTrue(isNeeded("a.CR3", .yond))
+      XCTAssertTrue(isNeeded("a.cr3", .nonlocal))
+      XCTAssertFalse(isNeeded("a.cr3", .bm3d))
+      XCTAssertFalse(isNeeded("a.arw", .yond))
+      XCTAssertThrowsError(try RawConverter.dng(from: Data("not a RAW file".utf8)))
+    }
+
+    /// Set `TEST_RUNNER_ZARAZARA_CR3_FIXTURE` to a noisy CR3 file.
+    @MainActor
+    func testCR3IsDenoised() async throws {
+      try XCTSkipUnless(DenoisingNetwork.isSupported, "MPSGraph needs a real GPU")
+      guard let path = ProcessInfo.processInfo.environment["ZARAZARA_CR3_FIXTURE"] else {
+        throw XCTSkip("No sample photo")
+      }
+      let processor = PhotoProcessor()
+      processor.load(fileAt: URL(filePath: path))
+      await processor.waitUntilSettled()
+      let original = try XCTUnwrap(processor.original)
+      XCTAssertIdentical(processor.comparedImage, processor.originalImage)
+
+      processor.process(with: Tuning(algorithm: .yond))
+      await processor.waitUntilSettled()
+      XCTAssertEqual(processor.phase, .done)
+      let result = try XCTUnwrap(processor.result)
+      XCTAssertEqual(result.width, original.width)
+      XCTAssertEqual(result.height, original.height)
+      let (x, y) = (original.width / 2, original.height / 2)
+      XCTAssertLessThan(grain(result, x: x, y: y), grain(original, x: x, y: y) * 0.75)
+      XCTAssertNotIdentical(processor.comparedImage, processor.originalImage)
+
+      // Another photo saves the result; coming back restores the comparison.
+      let saved = try XCTUnwrap(processor.denoised)
+      processor.load(fileAt: URL(filePath: path), savedResult: { saved })
+      await processor.waitUntilSettled()
+      XCTAssertNotIdentical(processor.comparedImage, processor.originalImage)
+    }
+  #endif
+
   private func greens(_ photo: PhotoBuffer, x: Int, y: Int) -> [[Double]] {
     (y..<y + 200).map { row in
       (x..<x + 200).map { Double(photo.pixels[(row * photo.width + $0) * 4 + 1]) }

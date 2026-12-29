@@ -1,5 +1,9 @@
 //! RAW decoding through LibRaw.
 
+mod dng;
+
+pub use dng::to_dng;
+
 use rayon::prelude::*;
 use std::error::Error;
 use std::path::Path;
