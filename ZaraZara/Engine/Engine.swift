@@ -34,7 +34,7 @@ enum DenoiseAlgorithm: String, CaseIterable, Codable, Identifiable, Sendable {
     case .dncnn: String(localized: "DnCNN")
     case .ffdnet: String(localized: "FFDNet")
     case .drunet: String(localized: "DRUNet")
-    case .yond: String(localized: "YOND (RAW only)")
+    case .yond: String(localized: "Pro RAW Denoise (RAW only)")
     default: String(localized: "Learned nonlocal (RAW only)")
     }
   }
@@ -76,7 +76,7 @@ enum DenoiseAlgorithm: String, CaseIterable, Codable, Identifiable, Sendable {
     default:
       String(
         localized:
-          "Neural network that filters similar parts of the sensor image together. Slower than YOND. For uncompressed Bayer RAW files. Runs on the GPU."
+          "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU."
       )
     }
   }

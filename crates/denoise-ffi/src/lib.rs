@@ -135,7 +135,7 @@ pub struct ZarazaraBayer {
     pub white: f32,
 }
 
-/// Denoise native-endian sensor values in place with the YOND method, for which
+/// Denoise native-endian sensor values in place with the Pro RAW Denoise method, for which
 /// `network` receives interleaved RGGB tiles of `side * side * 4` floats. With
 /// `map_network`, that one makes the result from tiles of `side * side * 8`
 /// floats: red, green, blue and green, then the noise sigma of each. It writes

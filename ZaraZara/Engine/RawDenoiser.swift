@@ -31,7 +31,7 @@ extension Engine {
     _ values: inout [UInt16], of mosaic: RawMosaic, settings: Tuning,
     progress: (@Sendable (Double) -> Void)? = nil
   ) throws {
-    // YOND also helps to estimate the noise for the other network.
+    // The Pro RAW Denoise network also helps to estimate the noise for the other network.
     let network = try GraphNetwork.snr(side: Int(ZARAZARA_NETWORK_TILE_SIDE))
     let mapNetwork =
       settings.algorithm == .nonlocal

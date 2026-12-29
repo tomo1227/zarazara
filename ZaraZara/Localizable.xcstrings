@@ -1253,18 +1253,18 @@
     "ZaraZara" : {
       "shouldTranslate" : false
     },
-    "YOND (RAW only)" : {
+    "Pro RAW Denoise (RAW only)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YOND (RAW only)"
+            "value" : "Pro RAW Denoise (RAW only)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YOND（RAW専用）"
+            "value" : "Pro RAW Denoise（RAW専用）"
           }
         }
       }
@@ -1336,12 +1336,12 @@
         }
       }
     },
-    "Neural network that filters similar parts of the sensor image together. Slower than YOND. For uncompressed Bayer RAW files. Runs on the GPU." : {
+    "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neural network that filters similar parts of the sensor image together. Slower than YOND. For uncompressed Bayer RAW files. Runs on the GPU."
+            "value" : "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU."
           }
         },
         "ja" : {

@@ -96,7 +96,7 @@ typedef struct {
 } ZarazaraBayer;
 
 /*
- * Denoises width * height native-endian sensor values in place with the YOND
+ * Denoises width * height native-endian sensor values in place with the Pro RAW Denoise
  * method, for which `network` receives interleaved RGGB tiles of
  * side * side * 4 floats. If `map_network` is not NULL, that one makes the
  * result from tiles of side * side * 8 floats: red, green in red rows, blue
