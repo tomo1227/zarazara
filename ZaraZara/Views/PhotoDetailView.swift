@@ -5,6 +5,7 @@ struct PhotoDetailView: View {
   @Environment(PhotoLibrary.self) private var library
   @Environment(PhotoProcessor.self) private var processor
   @Environment(TuningModel.self) private var tuning
+  @Environment(ProStore.self) private var pro
   @State private var exportItem: PhotoExportItem?
   @State private var comparison = ComparisonState()
   @FocusState private var isPanelFocused: Bool
@@ -50,6 +51,7 @@ struct PhotoDetailView: View {
     ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItemGroup(placement: .primaryAction) {
       Button("Denoise", systemImage: "wand.and.stars") {
+        guard pro.unlock(tuning.value.algorithm) else { return }
         processor.process(with: tuning.value)
       }
       .disabled(!library.canProcess)
@@ -60,6 +62,9 @@ struct PhotoDetailView: View {
         Button("JPEG (8-bit)") {
           export(as: .jpeg)
         }
+        if !pro.isPro {
+          Section { Text("Free exports left today: \(pro.freeExportsLeft())") }
+        }
       }
       .disabled(processor.result == nil)
     }
@@ -67,7 +72,7 @@ struct PhotoDetailView: View {
 
   /// Exports the denoised photo; a sheet reports progress and offers sharing.
   private func export(as format: ExportFormat) {
-    guard let result = processor.result else { return }
+    guard let result = processor.result, pro.unlockExport() else { return }
     exportItem = PhotoExportItem(
       buffer: result,
       format: format,

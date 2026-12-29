@@ -5,6 +5,7 @@ struct TuningPanel: View {
   @Environment(PhotoLibrary.self) private var library
   @Environment(PhotoProcessor.self) private var processor
   @Environment(TuningModel.self) private var tuningModel
+  @Environment(ProStore.self) private var pro
 
   var body: some View {
     @Bindable var tuning = tuningModel
@@ -12,11 +13,22 @@ struct TuningPanel: View {
       Section {
         Picker("Algorithm", selection: $tuning.value.algorithm) {
           ForEach(algorithms) { algorithm in
-            Text(algorithm.title).tag(algorithm)
+            if isLocked(algorithm) {
+              Label(algorithm.title, systemImage: "lock").tag(algorithm)
+            } else {
+              Text(algorithm.title).tag(algorithm)
+            }
           }
         }
       } footer: {
-        Text(tuningModel.value.algorithm.detail)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(tuningModel.value.algorithm.detail)
+          if isLocked(tuningModel.value.algorithm) {
+            Button("Requires ZaraZara Pro") { pro.isPaywallShown = true }
+              .font(.footnote)
+              .buttonStyle(.borderless)
+          }
+        }
       }
       Section {
         strengthSlider(
@@ -57,6 +69,10 @@ struct TuningPanel: View {
     }
   }
 
+  private func isLocked(_ algorithm: DenoiseAlgorithm) -> Bool {
+    algorithm.isPro && !pro.isPro
+  }
+
   private var hasUnappliedChanges: Bool {
     guard let used = processor.resultTuning else { return false }
     return used.effective != tuningModel.value.effective
@@ -69,10 +85,13 @@ struct TuningPanel: View {
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       Spacer()
-      Button("Denoise") { processor.process(with: tuningModel.value) }
-        .buttonStyle(.borderedProminent)
-        .fixedSize()
-        .disabled(!library.canProcess)
+      Button("Denoise") {
+        guard pro.unlock(tuningModel.value.algorithm) else { return }
+        processor.process(with: tuningModel.value)
+      }
+      .buttonStyle(.borderedProminent)
+      .fixedSize()
+      .disabled(!library.canProcess)
     }
     .padding(.horizontal)
     .padding(.vertical, 10)

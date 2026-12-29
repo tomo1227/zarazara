@@ -172,6 +172,11 @@ final class PhotoProcessor {
     }
   }
 
+  /// Returns when the current load or denoise run has ended.
+  func waitUntilSettled() async {
+    await task?.value
+  }
+
   func cancel() {
     task?.cancel()
     task = nil

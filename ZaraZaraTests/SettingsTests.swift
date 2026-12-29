@@ -208,6 +208,7 @@ final class SettingsTests: XCTestCase {
       let library: PhotoLibrary
       var body: some View {
         ContentView().environment(library).environment(library.processor)
+          .environment(ProStore())
       }
     }
   #endif
@@ -239,6 +240,46 @@ final class SettingsTests: XCTestCase {
     library.deselect()
     XCTAssertNil(first.processor.original)
     XCTAssertTrue(first.isDenoised)
+  }
+
+  @MainActor
+  func testBatchDenoisesThePhotosWithoutAResult() async throws {
+    let (library, _) = try await makeLibrary()
+    let first = library.photos[0]
+    library.select(first.id)
+    try await wait("loaded") { library.canProcess }
+    let own = Tuning(algorithm: .median)
+    first.processor.process(with: own)
+    try await wait("denoised") { first.isDenoised }
+    library.deselect()
+    try await wait("saved") { first.processor.original == nil }
+    XCTAssertEqual(library.pendingPhotos.count, 2)
+
+    await library.processBatch(with: Tuning())
+    XCTAssertNil(library.batch)
+    XCTAssertTrue(library.failedNames.isEmpty)
+    XCTAssertTrue(library.photos.allSatisfy(\.isDenoised))
+    XCTAssertTrue(library.photos.allSatisfy { $0.processor.original == nil })
+    library.select(first.id)
+    try await wait("restored") { first.processor.phase == .done }
+    XCTAssertEqual(first.processor.resultTuning, own)
+  }
+
+  @MainActor
+  func testBatchReportsFailuresAndStops() async throws {
+    let (library, _) = try await makeLibrary()
+    // The photos are not RAW files.
+    await library.processBatch(with: Tuning(algorithm: .yond))
+    XCTAssertEqual(library.failedNames, ["16.png", "24.png", "32.png"])
+    XCTAssertTrue(library.photos.allSatisfy { $0.processor.original == nil })
+
+    let run = Task { await library.processBatch(with: Tuning()) }
+    // Polling with a delay would miss a run on such small photos.
+    while library.batch == nil { await Task.yield() }
+    XCTAssertFalse(library.canProcessBatch)
+    library.stopBatch()
+    await run.value
+    XCTAssertEqual(library.pendingPhotos.count, 2)
   }
 
   func testEffectiveSettingsIgnoreHiddenParameters() {

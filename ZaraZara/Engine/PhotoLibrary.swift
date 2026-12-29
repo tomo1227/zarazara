@@ -11,6 +11,7 @@ final class LibraryPhoto: Identifiable {
   let processor = PhotoProcessor()
   fileprivate(set) var thumbnail: CGImage?
   fileprivate var hasSavedResult = false
+  fileprivate var saving: Task<Void, Never>?
 
   var name: String { stored.url.lastPathComponent }
   var isDenoised: Bool { processor.result != nil || hasSavedResult }
@@ -29,10 +30,21 @@ final class LibraryPhoto: Identifiable {
 @MainActor
 @Observable
 final class PhotoLibrary {
+  /// The progress of denoising all photos.
+  struct Batch: Equatable {
+    var finished = 0
+    let total: Int
+    var isStopping = false
+  }
+
   private(set) var photos: [LibraryPhoto] = []
   private(set) var selectedID: LibraryPhoto.ID?
   /// Names of files that could not be added, until the user has seen them.
   var rejectedNames: [String] = []
+  private(set) var batch: Batch?
+  /// Names of photos the last batch could not denoise, until the user has
+  /// seen them.
+  var failedNames: [String] = []
 
   private let store: PhotoStore
   private let emptyProcessor = PhotoProcessor()
@@ -47,8 +59,15 @@ final class PhotoLibrary {
 
   /// One photo is denoised at a time to bound memory use.
   var canProcess: Bool {
-    processor.canProcess && !photos.contains { $0.processor.isProcessing }
+    processor.canProcess && batch == nil && !isProcessing
   }
+
+  private var isProcessing: Bool { photos.contains { $0.processor.isProcessing } }
+
+  /// The photos a batch would denoise. Those with a result keep it.
+  var pendingPhotos: [LibraryPhoto] { photos.filter { !$0.isDenoised } }
+
+  var canProcessBatch: Bool { batch == nil && !isProcessing && !pendingPhotos.isEmpty }
 
   var selected: LibraryPhoto? { photo(selectedID) }
 
@@ -117,6 +136,48 @@ final class PhotoLibrary {
     saveOrder()
   }
 
+  /// Denoises the photos without a result, one after another.
+  func processBatch(with tuning: Tuning) async {
+    guard canProcessBatch else { return }
+    let pending = pendingPhotos
+    batch = Batch(total: pending.count)
+    for photo in pending where batch?.isStopping == false {
+      // It may have been removed while the others were denoised.
+      if self.photo(photo.id) != nil, await !process(photo, with: tuning) {
+        failedNames.append(photo.name)
+      }
+      batch?.finished += 1
+    }
+    batch = nil
+  }
+
+  /// Ends the batch after the current photo: the engine cannot be interrupted.
+  func stopBatch() {
+    batch?.isStopping = true
+  }
+
+  /// Returns `false` if the photo has no result afterwards, unless it was
+  /// removed.
+  private func process(_ photo: LibraryPhoto, with tuning: Tuning) async -> Bool {
+    let processor = photo.processor
+    // Leaving the photo on screen unloads it, even while it is needed here.
+    while processor.original == nil, self.photo(photo.id) != nil {
+      show(photo)
+      await processor.waitUntilSettled()
+      if case .failed = processor.phase { break }
+    }
+    if processor.canProcess {
+      processor.process(with: tuning)
+      await processor.waitUntilSettled()
+      await photo.saving?.value
+    }
+    let isRemoved = self.photo(photo.id) == nil
+    let isSaved = photo.id == selectedID ? processor.result != nil : photo.hasSavedResult
+    // Kept photos would add up to more memory than there is.
+    if photo.id != selectedID { processor.reset() }
+    return isRemoved || isSaved
+  }
+
   private func photo(_ id: LibraryPhoto.ID?) -> LibraryPhoto? {
     photos.first { $0.id == id }
   }
@@ -137,7 +198,7 @@ final class PhotoLibrary {
       processor.reset()
       return
     }
-    Task {
+    photo.saving = Task {
       // If saving fails, the result stays in memory instead of being lost.
       guard (try? await store.saveResult(result, for: photo.id)) != nil else { return }
       guard self.photo(photo.id) != nil else {

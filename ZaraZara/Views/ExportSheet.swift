@@ -8,6 +8,7 @@ struct ExportSheet: View {
   /// Serialized metadata of the original photo, inherited on export.
   var propertiesPlist: Data?
   @Environment(\.dismiss) private var dismiss
+  @Environment(ProStore.self) private var pro
   @State private var fileURL: URL?
   @State private var errorText: String?
 
@@ -56,6 +57,7 @@ struct ExportSheet: View {
         .appendingPathComponent("ZaraZara-\(UUID().uuidString).\(format.fileExtension)")
       try data.write(to: url)
       fileURL = url
+      pro.recordExport()
     } catch {
       errorText = error.localizedDescription
     }

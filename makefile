@@ -20,6 +20,9 @@ build:
 
 test: test-ios
 
+# StoreKit only serves its test products to a signed app.
+test-ios: XCODE_FLAGS := $(filter-out CODE_SIGNING_ALLOWED=NO,$(XCODE_FLAGS)) \
+	CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 test-ios:
 	xcodebuild $(XCODE_FLAGS) -destination '$(TEST_DESTINATION)' \
 		-parallel-testing-enabled NO -test-timeouts-enabled YES \

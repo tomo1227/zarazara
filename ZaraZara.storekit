@@ -1,0 +1,96 @@
+{
+  "identifier" : "5E0C7A41",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_locale" : "ja",
+    "_storefront" : "JPN"
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21600001",
+      "localizations" : [
+
+      ],
+      "name" : "ZaraZara Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9800",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6600000001",
+          "introductoryOffer" : {
+            "internalID" : "6600000011",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "All Pro features, billed yearly",
+              "displayName" : "Pro (yearly)",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Proの全機能を1年ごとのお支払いで",
+              "displayName" : "Pro（年額）",
+              "locale" : "ja"
+            }
+          ],
+          "productID" : "com.tomokiota.zarazara.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro yearly",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "1000",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6600000002",
+          "introductoryOffer" : {
+            "internalID" : "6600000012",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            {
+              "description" : "All Pro features, billed monthly",
+              "displayName" : "Pro (monthly)",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Proの全機能を1か月ごとのお支払いで",
+              "displayName" : "Pro（月額）",
+              "locale" : "ja"
+            }
+          ],
+          "productID" : "com.tomokiota.zarazara.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro monthly",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
