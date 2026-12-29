@@ -22,3 +22,6 @@ apm_modules/
 
 # Rust build artifacts
 /target/
+
+# Code coverage raw profiles
+*.profraw
