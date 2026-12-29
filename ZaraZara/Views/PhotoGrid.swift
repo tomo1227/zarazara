@@ -3,15 +3,18 @@ import SwiftUI
 /// The top screen: nothing but the opened photos.
 struct PhotoGrid: View {
   @Environment(PhotoLibrary.self) private var library
-  private nonisolated static let spacing: CGFloat = 2
+  @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
+  @AppStorage(GridOptionsMenu.hidesDenoisedKey) private var hidesDenoised = false
+  private static let spacing: CGFloat = 2
   #if os(macOS)
-    private nonisolated static let minimumWidth: CGFloat = 180
     /// The photo marked with the arrow keys, once they are used.
     @State private var markedID: LibraryPhoto.ID?
-    @State private var columnCount = 1
-  #else
-    private nonisolated static let minimumWidth: CGFloat = 110
+    @State private var width: CGFloat = 0
   #endif
+
+  private var visiblePhotos: [LibraryPhoto] {
+    hidesDenoised ? library.pendingPhotos : library.photos
+  }
 
   var body: some View {
     if library.photos.isEmpty {
@@ -20,6 +23,14 @@ struct PhotoGrid: View {
         systemImage: "photo.on.rectangle",
         description: Text("Choose a photo from your library to get started.")
       )
+    } else if visiblePhotos.isEmpty {
+      ContentUnavailableView {
+        Label("All photos are denoised", systemImage: "checkmark.circle")
+      } description: {
+        Text("Denoised photos are hidden.")
+      } actions: {
+        Button("Show denoised photos") { hidesDenoised = false }
+      }
     } else {
       #if os(macOS)
         ScrollViewReader { proxy in
@@ -29,11 +40,10 @@ struct PhotoGrid: View {
               if let id { proxy.scrollTo(id) }
             }
         }
-        .onGeometryChange(for: Int.self) { proxy in
-          // As many columns as the adaptive grid item makes.
-          max(1, Int((proxy.size.width + Self.spacing) / (Self.minimumWidth + Self.spacing)))
+        .onGeometryChange(for: CGFloat.self) { proxy in
+          proxy.size.width
         } action: {
-          columnCount = $0
+          width = $0
         }
         .onChange(of: library.selectedID) { _, id in
           // Coming back, the mark is on the photo that was shown last.
@@ -48,10 +58,10 @@ struct PhotoGrid: View {
   private var grid: some View {
     ScrollView {
       LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: Self.minimumWidth), spacing: Self.spacing)],
+        columns: [GridItem(.adaptive(minimum: tileSize.minimumWidth), spacing: Self.spacing)],
         spacing: Self.spacing
       ) {
-        ForEach(library.photos) { photo in
+        ForEach(visiblePhotos) { photo in
           PhotoTile(photo: photo)
             .aspectRatio(1, contentMode: .fit)
             #if os(macOS)
@@ -67,6 +77,10 @@ struct PhotoGrid: View {
   }
 
   #if os(macOS)
+    private var columnCount: Int {
+      tileSize.columnCount(width: width, spacing: Self.spacing)
+    }
+
     private var keyActions: some View {
       Group {
         KeyAction(.leftArrow) { move(by: -1) }
@@ -74,7 +88,10 @@ struct PhotoGrid: View {
         KeyAction(.upArrow) { move(by: -columnCount) }
         KeyAction(.downArrow) { move(by: columnCount) }
         KeyAction(.return) {
-          if let markedID { library.select(markedID) }
+          // The marked photo may have been hidden since.
+          if let markedID, visiblePhotos.contains(where: { $0.id == markedID }) {
+            library.select(markedID)
+          }
         }
       }
       // The grid stays alive below an open photo.
@@ -82,10 +99,12 @@ struct PhotoGrid: View {
     }
 
     private func move(by offset: Int) {
-      let index = library.photos.firstIndex { $0.id == markedID }
+      let photos = visiblePhotos
+      guard !photos.isEmpty else { return }
+      let index = photos.firstIndex { $0.id == markedID }
       let target = Self.index(
-        movingFrom: index, by: offset, count: library.photos.count, columns: columnCount)
-      markedID = library.photos[target].id
+        movingFrom: index, by: offset, count: photos.count, columns: columnCount)
+      markedID = photos[target].id
     }
 
     /// The first move marks the first photo. Moving down to a last row that

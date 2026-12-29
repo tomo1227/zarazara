@@ -33,6 +33,9 @@ struct ContentView: View {
         .toolbar {
           ToolbarItem(placement: .primaryAction) { addButton }
           ToolbarItem(placement: .primaryAction) { batchButton }
+          ToolbarItem(placement: .automatic) {
+            GridOptionsMenu().disabled(library.photos.isEmpty)
+          }
           ToolbarItem(placement: .automatic) { moreMenu }
         }
         .sheet(isPresented: $isLicensesShown) {

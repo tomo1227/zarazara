@@ -71,6 +71,22 @@
         }
       }
     },
+    "All photos are denoised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All photos are denoised"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての写真が処理済みです"
+          }
+        }
+      }
+    },
     "Aperture" : {
       "localizations" : {
         "en" : {
@@ -333,6 +349,22 @@
         }
       }
     },
+    "Denoised photos are hidden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denoised photos are hidden."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済みの写真は非表示になっています。"
+          }
+        }
+      }
+    },
     "Denoising failed: %@" : {
       "localizations" : {
         "en" : {
@@ -531,6 +563,22 @@
         }
       }
     },
+    "Hide denoised photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide denoised photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済みの写真を隠す"
+          }
+        }
+      }
+    },
     "Higher values assume less noise, so less is filtered out." : {
       "localizations" : {
         "en" : {
@@ -710,6 +758,22 @@
         }
       }
     },
+    "Large" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大"
+          }
+        }
+      }
+    },
     "Leave off to estimate the noise level from the photo." : {
       "localizations" : {
         "en" : {
@@ -776,6 +840,22 @@
     },
     "Median" : {
       "shouldTranslate" : false
+    },
+    "Medium" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中"
+          }
+        }
+      }
     },
     "More" : {
       "localizations" : {
@@ -968,6 +1048,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写真"
+          }
+        }
+      }
+    },
+    "Photo size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo size"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真のサイズ"
           }
         }
       }
@@ -1180,6 +1276,22 @@
         }
       }
     },
+    "Show denoised photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show denoised photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済みの写真を表示"
+          }
+        }
+      }
+    },
     "Shutter speed" : {
       "localizations" : {
         "en" : {
@@ -1192,6 +1304,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "シャッター速度"
+          }
+        }
+      }
+    },
+    "Small" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小"
           }
         }
       }
@@ -1515,6 +1643,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現在の設定を使います。処理済みの写真は対象外です。"
+          }
+        }
+      }
+    },
+    "View options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View options"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示オプション"
           }
         }
       }

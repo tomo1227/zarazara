@@ -146,6 +146,14 @@ final class SettingsTests: XCTestCase {
   }
 
   #if os(macOS)
+    func testSmallerPhotosMakeMoreColumns() {
+      // 4 × 180 and 3 gaps of 2 fit exactly.
+      XCTAssertEqual(GridTileSize.medium.columnCount(width: 726, spacing: 2), 4)
+      XCTAssertEqual(GridTileSize.medium.columnCount(width: 725, spacing: 2), 3)
+      XCTAssertEqual(GridTileSize.small.columnCount(width: 726, spacing: 2), 7)
+      XCTAssertEqual(GridTileSize.large.columnCount(width: 100, spacing: 2), 1)
+    }
+
     func testMovingInTheGrid() {
       // Five photos in rows of three.
       func move(_ index: Int?, _ offset: Int) -> Int {
