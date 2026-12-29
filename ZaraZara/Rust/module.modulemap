@@ -1,0 +1,4 @@
+module ZarazaraRust {
+    header "denoise.h"
+    export *
+}

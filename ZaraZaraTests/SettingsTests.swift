@@ -1,0 +1,280 @@
+import SwiftUI
+import XCTest
+
+@testable import ZaraZara
+
+final class SettingsTests: XCTestCase {
+  func testDefaultsMatchCLI() {
+    let tuning = Tuning()
+    XCTAssertEqual(tuning.algorithm, .bilateral)
+    XCTAssertEqual(tuning.luminanceStrength, 0.8)
+    XCTAssertEqual(tuning.chromaStrength, 0.9)
+    XCTAssertEqual(tuning.detailPreservation, 0.7)
+    XCTAssertNil(tuning.manualNoiseSigma)
+  }
+
+  /// The panel hides parameters that have no effect, so its rules must agree
+  /// with what the engine really does.
+  func testParametersAffectExactlyTheAlgorithmsThatShowThem() throws {
+    var state: UInt64 = 7
+    var pixels = [UInt16]()
+    for _ in 0..<(48 * 48) {
+      for _ in 0..<3 {
+        state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        pixels.append(UInt16(30_000 + (state >> 33) % 6_000))
+      }
+      pixels.append(.max)
+    }
+    let photo = PhotoBuffer(width: 48, height: 48, pixels: pixels)
+    for algorithm in DenoiseAlgorithm.allCases
+    where !algorithm.needsRAW && (!algorithm.isNetwork || DenoisingNetwork.isSupported) {
+      let base = Tuning(algorithm: algorithm, manualNoiseSigma: 0.03)
+      let reference = try Engine.denoise(photo, settings: base).pixels
+      func changes(_ edit: (inout Tuning) -> Void) throws -> Bool {
+        var tuning = base
+        edit(&tuning)
+        return try Engine.denoise(photo, settings: tuning).pixels != reference
+      }
+      let name = algorithm.rawValue
+      XCTAssertTrue(try changes { $0.luminanceStrength = 1 }, name)
+      XCTAssertTrue(try changes { $0.chromaStrength = 1 }, name)
+      XCTAssertEqual(
+        try changes { $0.detailPreservation = 0 }, algorithm.usesDetailPreservation, name)
+      XCTAssertEqual(
+        try changes { $0.manualNoiseSigma = 0.01 }, algorithm.usesNoiseSigma, name)
+    }
+  }
+
+  @MainActor
+  func testDenoisingAgainReplacesTheResultAndKeepsThePreviousOne() async throws {
+    var pixels = [UInt16](repeating: .max, count: 64 * 64 * 4)
+    for index in pixels.indices where index % 4 != 3 {
+      pixels[index] = UInt16(20_000 + index * 7_919 % 9_000)
+    }
+    let photo = try PhotoCodec.encodePNG(PhotoBuffer(width: 64, height: 64, pixels: pixels))
+    let url = try temporaryDirectory().appending(component: "photo.png")
+    try photo.write(to: url)
+    let processor = PhotoProcessor()
+    func settle() async throws {
+      for _ in 0..<500 where processor.isBusy { try await Task.sleep(for: .milliseconds(10)) }
+    }
+    processor.load(fileAt: url)
+    try await settle()
+
+    let weak = Tuning(luminanceStrength: 0.2)
+    processor.process(with: weak)
+    try await settle()
+    let first = try XCTUnwrap(processor.result)
+    XCTAssertEqual(processor.resultTuning, weak)
+    XCTAssertNil(processor.previousImage)
+
+    let strong = Tuning(luminanceStrength: 1)
+    processor.process(with: strong)
+    try await settle()
+    XCTAssertNotEqual(try XCTUnwrap(processor.result).pixels, first.pixels)
+    XCTAssertEqual(processor.resultTuning, strong)
+    XCTAssertEqual(processor.previousTuning, weak)
+    XCTAssertNotNil(processor.previousImage)
+
+    processor.load(fileAt: url)
+    XCTAssertNil(processor.previousImage)
+  }
+
+  /// A library with a 16×16, a 24×24 and a 32×32 photo, and a broken file.
+  @MainActor
+  private func makeLibrary() async throws -> (library: PhotoLibrary, store: PhotoStore) {
+    let folder = try temporaryDirectory()
+    var urls = [URL]()
+    for size in [16, 24, 32] {
+      let pixels = (0..<size * size * 4).map { index in
+        index % 4 == 3 ? UInt16.max : UInt16(20_000 + index * 7_919 % 9_000)
+      }
+      let url = folder.appending(component: "\(size).png")
+      try PhotoCodec.encodePNG(PhotoBuffer(width: size, height: size, pixels: pixels))
+        .write(to: url)
+      urls.append(url)
+    }
+    let broken = folder.appending(component: "broken.png")
+    try Data([1, 2, 3]).write(to: broken)
+    urls.insert(broken, at: 1)
+    let store = PhotoStore(
+      directory: folder.appending(component: "store"),
+      results: folder.appending(component: "results"))
+    let library = PhotoLibrary(store: store)
+    await library.add(filesAt: urls)
+    return (library, store)
+  }
+
+  private func temporaryDirectory() throws -> URL {
+    let url = URL.temporaryDirectory.appending(component: "ZaraZaraTests-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+    return url
+  }
+
+  @MainActor
+  private func wait(
+    _ message: String, until condition: () -> Bool, line: UInt = #line
+  ) async throws {
+    for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+    XCTAssertTrue(condition(), message, line: line)
+  }
+
+  @MainActor
+  func testPhotosAreRestoredAndRemoved() async throws {
+    let (library, store) = try await makeLibrary()
+    XCTAssertEqual(library.photos.map(\.name), ["16.png", "24.png", "32.png"])
+    XCTAssertEqual(library.rejectedNames, ["broken.png"])
+    XCTAssertNil(library.selectedID)
+
+    let relaunched = PhotoLibrary(store: store)
+    await relaunched.restore()
+    XCTAssertNil(relaunched.selectedID)
+    XCTAssertEqual(relaunched.photos.map(\.name), ["16.png", "24.png", "32.png"])
+    XCTAssertTrue(relaunched.photos.allSatisfy { $0.thumbnail != nil })
+
+    relaunched.select(relaunched.photos[1].id)
+    try await wait("loaded") { relaunched.processor.original?.width == 24 }
+    relaunched.remove(relaunched.photos[1].id)
+    try await wait("next photo") { relaunched.processor.original?.width == 32 }
+    relaunched.remove(relaunched.photos[1].id)
+    relaunched.remove(relaunched.photos[0].id)
+    XCTAssertNil(relaunched.selectedID)
+    XCTAssertTrue(store.load().isEmpty)
+    let left = try FileManager.default.contentsOfDirectory(atPath: store.directory.path)
+    XCTAssertEqual(left, ["photos.json"])
+  }
+
+  #if os(macOS)
+    func testMovingInTheGrid() {
+      // Five photos in rows of three.
+      func move(_ index: Int?, _ offset: Int) -> Int {
+        PhotoGrid.index(movingFrom: index, by: offset, count: 5, columns: 3)
+      }
+      XCTAssertEqual(move(nil, 3), 0)
+      XCTAssertEqual(move(0, -1), 0)
+      XCTAssertEqual(move(2, 1), 3)
+      XCTAssertEqual(move(2, 3), 4)
+      XCTAssertEqual(move(4, 1), 4)
+      XCTAssertEqual(move(3, 3), 3)
+      XCTAssertEqual(move(1, -3), 1)
+      XCTAssertEqual(move(4, -3), 1)
+    }
+
+    /// Sends real key events to the window of the app's views.
+    @MainActor
+    func testArrowKeysMoveBetweenPhotos() async throws {
+      let (library, _) = try await makeLibrary()
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+      window.isReleasedWhenClosed = false
+      window.contentView = NSHostingView(
+        rootView: AppRoot(library: library).environment(TuningModel()))
+      window.makeKeyAndOrderFront(nil)
+      defer { window.close() }
+      func press(_ key: Int, _ code: UInt16) async throws {
+        let characters = String(UnicodeScalar(key)!)
+        let event = try XCTUnwrap(
+          NSEvent.keyEvent(
+            with: .keyDown, location: .zero,
+            modifierFlags: key > 127 ? [.function, .numericPad] : [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters,
+            isARepeat: false, keyCode: code))
+        // NSApp drops key events while the test host is in the background.
+        XCTAssertTrue(window.performKeyEquivalent(with: event))
+        try await Task.sleep(for: .milliseconds(300))
+      }
+      let left = { try await press(NSLeftArrowFunctionKey, 123) }
+      let right = { try await press(NSRightArrowFunctionKey, 124) }
+      try await Task.sleep(for: .milliseconds(500))
+
+      try await right()
+      XCTAssertNil(library.selectedID)
+      try await right()
+      try await press(13, 36)
+      XCTAssertEqual(library.selected?.name, "24.png")
+      try await Task.sleep(for: .seconds(1))
+      try await right()
+      XCTAssertEqual(library.selected?.name, "32.png")
+      try await right()
+      XCTAssertEqual(library.selected?.name, "32.png")
+      try await left()
+      XCTAssertEqual(library.selected?.name, "24.png")
+    }
+
+    private struct AppRoot: View {
+      let library: PhotoLibrary
+      var body: some View {
+        ContentView().environment(library).environment(library.processor)
+      }
+    }
+  #endif
+
+  /// Switching away, even while denoising, must not lose the result.
+  @MainActor
+  func testResultsSurviveSwitchingPhotos() async throws {
+    let (library, _) = try await makeLibrary()
+    let first = library.photos[0]
+    let second = library.photos[1]
+    library.select(first.id)
+    try await wait("loaded") { library.canProcess }
+    let expected = try Engine.denoise(
+      try XCTUnwrap(first.processor.original), settings: Tuning())
+    let tuning = Tuning()
+    first.processor.process(with: tuning)
+    library.select(second.id)
+    XCTAssertFalse(library.canProcess)
+    try await wait("unloaded") { first.processor.original == nil && first.isDenoised }
+    try await wait("second loaded") { library.canProcess }
+    XCTAssertNil(second.processor.result)
+
+    library.select(first.id)
+    try await wait("restored") { first.processor.phase == .done }
+    XCTAssertEqual(first.processor.result?.pixels, expected.pixels)
+    XCTAssertEqual(first.processor.resultTuning, tuning)
+    XCTAssertNil(second.processor.original)
+
+    library.deselect()
+    XCTAssertNil(first.processor.original)
+    XCTAssertTrue(first.isDenoised)
+  }
+
+  func testEffectiveSettingsIgnoreHiddenParameters() {
+    let changed = { (algorithm: DenoiseAlgorithm) in
+      Tuning(algorithm: algorithm, detailPreservation: 0.1, manualNoiseSigma: 0.2).effective
+    }
+    XCTAssertEqual(changed(.median), Tuning(algorithm: .median))
+    XCTAssertNotEqual(changed(.ffdnet), Tuning(algorithm: .ffdnet))
+  }
+
+  func testCodecRoundTrip() throws {
+    let buffer = PhotoBuffer(
+      width: 3, height: 2,
+      pixels: [
+        0, 0, 0, UInt16.max,
+        32768, 0, 0, UInt16.max,
+        65535, 0, 0, UInt16.max,
+        0, 32768, 0, UInt16.max,
+        0, 0, 32768, UInt16.max,
+        65535, 65535, 65535, UInt16.max,
+      ])
+    let data = try PhotoCodec.encodePNG(buffer)
+    let decoded = try PhotoCodec.decode(data: data)
+    XCTAssertEqual(decoded.width, 3)
+    XCTAssertEqual(decoded.height, 2)
+    XCTAssertEqual(decoded.pixels.count, buffer.pixels.count)
+    for (index, sample) in decoded.pixels.enumerated() {
+      XCTAssertEqual(Int(sample), Int(buffer.pixels[index]), accuracy: 257, "sample \(index)")
+    }
+  }
+
+  func testDisplayImageRenders() throws {
+    let buffer = PhotoBuffer(width: 2, height: 2, pixels: [UInt16](repeating: 30000, count: 16))
+    let image = try XCTUnwrap(buffer.displayImage)
+    XCTAssertEqual(image.width, 2)
+    XCTAssertEqual(image.height, 2)
+    XCTAssertEqual(image.bitsPerComponent, 16)
+  }
+}

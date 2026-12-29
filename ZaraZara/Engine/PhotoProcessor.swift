@@ -1,0 +1,206 @@
+import CoreGraphics
+import Foundation
+import Observation
+
+/// Decodes one photo at a time: switching quickly through RAW files must not
+/// pile up decodes. Those cancelled while waiting are skipped.
+private actor PhotoDecoder {
+  struct Loaded: Sendable {
+    let source: PhotoSource
+    let image: CGImage?
+    let result: DenoisedPhoto?
+    let resultImage: CGImage?
+  }
+
+  static let shared = PhotoDecoder()
+
+  func load(
+    fileAt url: URL, savedResult: @Sendable () -> DenoisedPhoto?
+  ) throws -> Loaded {
+    try Task.checkCancellation()
+    let source = try PhotoLoader.load(fileAt: url)
+    let result = savedResult()
+    return Loaded(
+      source: source, image: source.buffer.displayImage, result: result,
+      resultImage: result?.buffer.displayImage)
+  }
+}
+
+/// Loads a photo, runs the denoiser in the background, and tracks progress.
+@MainActor
+@Observable
+final class PhotoProcessor {
+  enum Phase: Equatable {
+    case idle
+    case loading
+    case processing(algorithm: DenoiseAlgorithm)
+    case done
+    case failed(String)
+  }
+
+  private(set) var phase: Phase = .idle
+  private(set) var original: PhotoBuffer?
+  private(set) var result: PhotoBuffer?
+  /// Settings that produced ``result``; the panel may have changed since.
+  private(set) var resultTuning: Tuning?
+  /// The result before the current one, for comparing settings.
+  private(set) var previousImage: CGImage?
+  private(set) var previousTuning: Tuning?
+  /// Rendered once per photo: redrawing must not convert the pixels again.
+  private(set) var originalImage: CGImage?
+  private(set) var resultImage: CGImage?
+  private(set) var elapsedSeconds: Double?
+  /// Fraction (0...1) of the current denoise run, for progress display.
+  private(set) var progress: Double = 0
+  /// Metadata of the loaded photo, kept for EXIF display and export.
+  private(set) var source: PhotoSource?
+
+  private var task: Task<Void, Never>?
+  private var fileURL: URL?
+  /// Called when a denoise run ends with a result or an error.
+  @ObservationIgnored var onFinish: (() -> Void)?
+  /// Whether ``result`` was made since the photo was loaded.
+  private(set) var hasUnsavedResult = false
+
+  var canProcess: Bool {
+    switch phase {
+    case .idle, .done, .failed:
+      original != nil
+    case .loading, .processing:
+      false
+    }
+  }
+
+  /// The result to show. While denoising again it is the last one, so the
+  /// comparison stays in place until the new result arrives.
+  var shownResult: (image: CGImage, tuning: Tuning)? {
+    if let resultImage, let resultTuning { return (resultImage, resultTuning) }
+    if case .processing = phase, let previousImage, let previousTuning {
+      return (previousImage, previousTuning)
+    }
+    return nil
+  }
+
+  var isBusy: Bool {
+    switch phase {
+    case .loading, .processing:
+      true
+    case .idle, .done, .failed:
+      false
+    }
+  }
+
+  var isProcessing: Bool {
+    if case .processing = phase { true } else { false }
+  }
+
+  var denoised: DenoisedPhoto? {
+    guard let result, let resultTuning, let elapsedSeconds else { return nil }
+    return DenoisedPhoto(buffer: result, tuning: resultTuning, seconds: elapsedSeconds)
+  }
+
+  /// Loads a photo through ``PhotoLoader``, with its earlier result if there
+  /// is one. The filename keeps RAW detection and the type hint working.
+  func load(
+    fileAt url: URL, savedResult: @escaping @Sendable () -> DenoisedPhoto? = { nil }
+  ) {
+    reset()
+    fileURL = url
+    phase = .loading
+    task = Task {
+      do {
+        let loaded = try await PhotoDecoder.shared.load(fileAt: url, savedResult: savedResult)
+        guard !Task.isCancelled else { return }
+        source = loaded.source
+        original = loaded.source.buffer
+        originalImage = loaded.image
+        if let saved = loaded.result {
+          result = saved.buffer
+          resultImage = loaded.resultImage
+          resultTuning = saved.tuning
+          elapsedSeconds = saved.seconds
+        }
+        phase = loaded.result == nil ? .idle : .done
+      } catch {
+        guard !Task.isCancelled else { return }
+        phase = .failed(error.localizedDescription)
+      }
+    }
+  }
+
+  func process(with tuning: Tuning) {
+    guard let original, !isBusy else { return }
+    cancel()
+    if let resultImage {
+      previousImage = resultImage
+      previousTuning = resultTuning
+    }
+    clearResult()
+    phase = .processing(algorithm: tuning.algorithm)
+    let rawFile = source?.isRAW == true ? fileURL : nil
+    let source = original
+    task = Task {
+      do {
+        let startedAt = Date()
+        let (output, seconds, image) = try await Task.detached(priority: .userInitiated) {
+          let output = try Engine.denoise(source, settings: tuning, rawFile: rawFile) { fraction in
+            // Called on the denoising thread; hop to the main actor. The
+            // task may already be cancelled, which is fine: updates are
+            // harmless while the run unwinds.
+            Task { @MainActor in
+              guard !Task.isCancelled else { return }
+              self.progress = fraction
+            }
+          }
+          let seconds = Date().timeIntervalSince(startedAt)
+          return (output, seconds, output.displayImage)
+        }.value
+        guard !Task.isCancelled else { return }
+        result = output
+        resultImage = image
+        resultTuning = tuning
+        elapsedSeconds = seconds
+        hasUnsavedResult = true
+        phase = .done
+        onFinish?()
+      } catch is CancellationError {
+      } catch {
+        guard !Task.isCancelled else { return }
+        phase = .failed(error.localizedDescription)
+        onFinish?()
+      }
+    }
+  }
+
+  func cancel() {
+    task?.cancel()
+    task = nil
+    if isBusy { phase = .idle }
+  }
+
+  /// Returns to the photo, or to the empty state if none was loaded.
+  func dismissError() {
+    if case .failed = phase { phase = .idle }
+  }
+
+  func reset() {
+    cancel()
+    fileURL = nil
+    source = nil
+    original = nil
+    originalImage = nil
+    previousImage = nil
+    previousTuning = nil
+    clearResult()
+    phase = .idle
+  }
+
+  private func clearResult() {
+    result = nil
+    resultImage = nil
+    resultTuning = nil
+    elapsedSeconds = nil
+    hasUnsavedResult = false
+    progress = 0
+  }
+}

@@ -1,0 +1,165 @@
+import CoreGraphics
+import Foundation
+import Observation
+
+/// One opened photo and its denoising state.
+@MainActor
+@Observable
+final class LibraryPhoto: Identifiable {
+  nonisolated let id: String
+  let stored: StoredPhoto
+  let processor = PhotoProcessor()
+  fileprivate(set) var thumbnail: CGImage?
+  fileprivate var hasSavedResult = false
+
+  var name: String { stored.url.lastPathComponent }
+  var isDenoised: Bool { processor.result != nil || hasSavedResult }
+
+  init(stored: StoredPhoto, thumbnail: CGImage? = nil) {
+    id = stored.id
+    self.stored = stored
+    self.thumbnail = thumbnail
+  }
+}
+
+/// The opened photos, one of which may be on screen.
+///
+/// A decoded RAW takes about a gigabyte, so only the selected photo and one
+/// that is being denoised stay in memory. Results of the others are on disk.
+@MainActor
+@Observable
+final class PhotoLibrary {
+  private(set) var photos: [LibraryPhoto] = []
+  private(set) var selectedID: LibraryPhoto.ID?
+  /// Names of files that could not be added, until the user has seen them.
+  var rejectedNames: [String] = []
+
+  private let store: PhotoStore
+  private let emptyProcessor = PhotoProcessor()
+  private var hasRestored = false
+
+  init(store: PhotoStore) {
+    self.store = store
+  }
+
+  /// The processor of the selected photo.
+  var processor: PhotoProcessor { selected?.processor ?? emptyProcessor }
+
+  /// One photo is denoised at a time to bound memory use.
+  var canProcess: Bool {
+    processor.canProcess && !photos.contains { $0.processor.isProcessing }
+  }
+
+  var selected: LibraryPhoto? { photo(selectedID) }
+
+  /// Reopens the photos from the last launch.
+  func restore() async {
+    guard !hasRestored else { return }
+    hasRestored = true
+    store.removeAllResults()
+    let restored = store.load().map { LibraryPhoto(stored: $0) }
+    photos = restored + photos
+    restored.forEach(observeFinish)
+    for photo in restored {
+      photo.thumbnail = await store.thumbnail(of: photo.stored)
+    }
+  }
+
+  /// Adds photos in order. Unreadable files are reported by name.
+  func add(filesAt urls: [URL]) async {
+    for url in urls {
+      let isScoped = url.startAccessingSecurityScopedResource()
+      defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+      guard let (stored, thumbnail) = try? await store.add(fileAt: url) else {
+        rejectedNames.append(url.lastPathComponent)
+        continue
+      }
+      let photo = LibraryPhoto(stored: stored, thumbnail: thumbnail)
+      observeFinish(photo)
+      photos.append(photo)
+      saveOrder()
+    }
+  }
+
+  func select(_ id: LibraryPhoto.ID) {
+    guard id != selectedID, let photo = photo(id) else { return }
+    let last = selected
+    selectedID = id
+    if let last { unload(last) }
+    show(photo)
+  }
+
+  /// Shows the photo `offset` places after the selected one, if there is one.
+  func selectNeighbor(_ offset: Int) {
+    guard let index = photos.firstIndex(where: { $0.id == selectedID }),
+      photos.indices.contains(index + offset)
+    else { return }
+    select(photos[index + offset].id)
+  }
+
+  /// Leaves the photo and frees its memory.
+  func deselect() {
+    let last = selected
+    selectedID = nil
+    if let last { unload(last) }
+  }
+
+  /// Removes the app's copy; the original file is not touched.
+  func remove(_ id: LibraryPhoto.ID) {
+    guard let index = photos.firstIndex(where: { $0.id == id }) else { return }
+    let photo = photos.remove(at: index)
+    photo.processor.reset()
+    store.remove(photo.stored)
+    if selectedID == id {
+      selectedID = photos.isEmpty ? nil : photos[min(index, photos.count - 1)].id
+      if let selected { show(selected) }
+    }
+    saveOrder()
+  }
+
+  private func photo(_ id: LibraryPhoto.ID?) -> LibraryPhoto? {
+    photos.first { $0.id == id }
+  }
+
+  private func show(_ photo: LibraryPhoto) {
+    // Still in memory while it is denoised or its result is being saved.
+    guard photo.processor.original == nil, !photo.processor.isBusy else { return }
+    let store = store
+    let id = photo.id
+    photo.processor.load(fileAt: photo.stored.url) { store.loadResult(for: id) }
+  }
+
+  /// Frees a photo that left the screen, after saving a new result.
+  private func unload(_ photo: LibraryPhoto) {
+    let processor = photo.processor
+    guard !processor.isProcessing else { return }
+    guard processor.hasUnsavedResult, let result = processor.denoised else {
+      processor.reset()
+      return
+    }
+    Task {
+      // If saving fails, the result stays in memory instead of being lost.
+      guard (try? await store.saveResult(result, for: photo.id)) != nil else { return }
+      guard self.photo(photo.id) != nil else {
+        store.remove(photo.stored)
+        return
+      }
+      photo.hasSavedResult = true
+      if photo.id != selectedID { processor.reset() }
+    }
+  }
+
+  /// Unloads a photo whose denoising finished after it left the screen. A
+  /// failed one is kept so that its error is shown when it is selected.
+  private func observeFinish(_ photo: LibraryPhoto) {
+    photo.processor.onFinish = { [weak self, weak photo] in
+      guard let self, let photo, photo.id != selectedID, photo.processor.result != nil
+      else { return }
+      unload(photo)
+    }
+  }
+
+  private func saveOrder() {
+    store.saveOrder(photos.map(\.id))
+  }
+}

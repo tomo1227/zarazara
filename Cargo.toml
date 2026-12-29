@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/denoise-core", "crates/denoise-raw", "crates/denoise-ffi", "crates/denoise-cli", "crates/denoise-bench"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.88"
+
+# The Xcode project links the dev build by default. Without optimization the
+# filters are over twenty times slower, so photos would take many minutes.
+[profile.dev]
+opt-level = 3

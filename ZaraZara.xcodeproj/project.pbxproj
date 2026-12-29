@@ -1,0 +1,819 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0100012AAAAA0B00000001 /* libdenoise_ffi.a in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0B00000001 /* libdenoise_ffi.a */; };
+		AA0100012AAAAA0C00000001 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0C00000001 /* EngineTests.swift */; };
+		AA0100012AAAAA0D00000001 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0D00000001 /* SettingsTests.swift */; };
+		AA0100012AAAAA1200000001 /* libdenoise_ffi.a in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0B00000001 /* libdenoise_ffi.a */; };
+		AA0100012AAAAA1300000001 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0C00000001 /* EngineTests.swift */; };
+		AA0100012AAAAA1400000001 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA0D00000001 /* SettingsTests.swift */; };
+		AA0100012AAAAA1500000001 /* PhotoLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA1700000001 /* PhotoLoaderTests.swift */; };
+		AA0100012AAAAA1600000001 /* PhotoLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA1700000001 /* PhotoLoaderTests.swift */; };
+		AA0100012AAAAA5A00000001 /* PhotoZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA5A00000001 /* PhotoZoomTests.swift */; };
+		AA0100012AAAAA5B00000001 /* PhotoZoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA5A00000001 /* PhotoZoomTests.swift */; };
+		AA0100012AAAAA5C00000001 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA5C00000001 /* LocalizationTests.swift */; };
+		AA0100012AAAAA5D00000001 /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAA5C00000001 /* LocalizationTests.swift */; };
+		AA0100012AAAAAE100000001 /* RawDenoiserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */; };
+		AA0100012AAAAAE200000001 /* RawDenoiserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */; };
+		AA0901012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */; };
+		AA0902012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0C00012AAAAA0100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0B00012AAAAA0100000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0500012AAAAA0100000001;
+			remoteInfo = ZaraZara;
+		};
+		AA0C00012AAAAA0300000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0B00012AAAAA0100000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0500012AAAAA1700000001;
+			remoteInfo = ZaraZara;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AA0200012AAAAA0B00000001 /* libdenoise_ffi.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libdenoise_ffi.a; path = "target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)/libdenoise_ffi.a"; sourceTree = SOURCE_ROOT; };
+		AA0200012AAAAA0C00000001 /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
+		AA0200012AAAAA0D00000001 /* SettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
+		AA0200012AAAAA0E00000001 /* ZaraZara.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZaraZara.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0200012AAAAA0F00000001 /* ZaraZaraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZaraZaraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0200012AAAAA1000000001 /* denoise.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = denoise.h; sourceTree = "<group>"; };
+		AA0200012AAAAA1100000001 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		AA0200012AAAAA1500000001 /* ZaraZara.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ZaraZara.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0200012AAAAA1600000001 /* ZaraZaraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZaraZaraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0200012AAAAA1700000001 /* PhotoLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLoaderTests.swift; sourceTree = "<group>"; };
+		AA0200012AAAAA5A00000001 /* PhotoZoomTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoZoomTests.swift; sourceTree = "<group>"; };
+		AA0200012AAAAA5C00000001 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
+		AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawDenoiserTests.swift; sourceTree = "<group>"; };
+		AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionKeyTapTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		AA0300012AAAAA0100000001 /* ZaraZara */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ZaraZara; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0600012AAAAA0100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100012AAAAA0B00000001 /* libdenoise_ffi.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0600012AAAAA0200000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0600012AAAAA0300000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100012AAAAA1200000001 /* libdenoise_ffi.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0600012AAAAA0400000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0700012AAAAA0100000001 = {
+			isa = PBXGroup;
+			children = (
+				AA0300012AAAAA0100000001 /* ZaraZara */,
+				AA0700012AAAAA0200000001 /* ZaraZaraTests */,
+				AA0700012AAAAA0300000001 /* Rust static libraries */,
+				AA0700012AAAAA0400000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0700012AAAAA0200000001 /* ZaraZaraTests */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200012AAAAA0C00000001 /* EngineTests.swift */,
+				AA0200012AAAAA0D00000001 /* SettingsTests.swift */,
+				AA0200012AAAAA5A00000001 /* PhotoZoomTests.swift */,
+				AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */,
+				AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */,
+				AA0200012AAAAA5C00000001 /* LocalizationTests.swift */,
+				AA0200012AAAAA1700000001 /* PhotoLoaderTests.swift */,
+			);
+			path = ZaraZaraTests;
+			sourceTree = "<group>";
+		};
+		AA0700012AAAAA0300000001 /* Rust static libraries */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200012AAAAA0B00000001 /* libdenoise_ffi.a */,
+				AA0200012AAAAA1000000001 /* denoise.h */,
+				AA0200012AAAAA1100000001 /* module.modulemap */,
+			);
+			name = "Rust static libraries";
+			sourceTree = "<group>";
+		};
+		AA0700012AAAAA0400000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0200012AAAAA0E00000001 /* ZaraZara.app */,
+				AA0200012AAAAA0F00000001 /* ZaraZaraTests.xctest */,
+				AA0200012AAAAA1500000001 /* ZaraZara.app */,
+				AA0200012AAAAA1600000001 /* ZaraZaraTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0500012AAAAA0100000001 /* ZaraZara */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0800012AAAAA0100000001 /* Build configuration list for PBXNativeTarget "ZaraZara" */;
+			buildPhases = (
+				AA0900012AAAAA0100000001 /* Sources */,
+				AA0600012AAAAA0100000001 /* Frameworks */,
+				AA0900012AAAAA0200000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0300012AAAAA0100000001 /* ZaraZara */,
+			);
+			name = ZaraZara;
+			packageProductDependencies = (
+			);
+			productName = ZaraZara;
+			productReference = AA0200012AAAAA0E00000001 /* ZaraZara.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0500012AAAAA0200000001 /* ZaraZaraTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0800012AAAAA0200000001 /* Build configuration list for PBXNativeTarget "ZaraZaraTests" */;
+			buildPhases = (
+				AA0900012AAAAA0300000001 /* Sources */,
+				AA0600012AAAAA0200000001 /* Frameworks */,
+				AA0900012AAAAA0400000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA0A00012AAAAA0100000001 /* PBXTargetDependency */,
+			);
+			name = ZaraZaraTests;
+			packageProductDependencies = (
+			);
+			productName = ZaraZaraTests;
+			productReference = AA0200012AAAAA0F00000001 /* ZaraZaraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AA0500012AAAAA1700000001 /* ZaraZara-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0800012AAAAA0400000001 /* Build configuration list for PBXNativeTarget "ZaraZara-macOS" */;
+			buildPhases = (
+				AA0900012AAAAA0500000001 /* Sources */,
+				AA0600012AAAAA0300000001 /* Frameworks */,
+				AA0900012AAAAA0600000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0300012AAAAA0100000001 /* ZaraZara */,
+			);
+			name = "ZaraZara-macOS";
+			packageProductDependencies = (
+			);
+			productName = "ZaraZara-macOS";
+			productReference = AA0200012AAAAA1500000001 /* ZaraZara.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0500012AAAAA1800000001 /* ZaraZaraTests-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0800012AAAAA0500000001 /* Build configuration list for PBXNativeTarget "ZaraZaraTests-macOS" */;
+			buildPhases = (
+				AA0900012AAAAA0700000001 /* Sources */,
+				AA0600012AAAAA0400000001 /* Frameworks */,
+				AA0900012AAAAA0800000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA0A00012AAAAA0200000001 /* PBXTargetDependency */,
+			);
+			name = "ZaraZaraTests-macOS";
+			packageProductDependencies = (
+			);
+			productName = "ZaraZaraTests-macOS";
+			productReference = AA0200012AAAAA1600000001 /* ZaraZaraTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0B00012AAAAA0100000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					AA0500012AAAAA0100000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					AA0500012AAAAA0200000001 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = AA0500012AAAAA0100000001;
+					};
+					AA0500012AAAAA1700000001 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					AA0500012AAAAA1800000001 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = AA0500012AAAAA1700000001;
+					};
+				};
+			};
+			buildConfigurationList = AA0800012AAAAA0300000001 /* Build configuration list for PBXProject "ZaraZara" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ja,
+				en,
+				Base,
+			);
+			mainGroup = AA0700012AAAAA0100000001;
+			minimizedProjectReferenceProxies = 1;
+			productRefGroup = AA0700012AAAAA0400000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0500012AAAAA0100000001 /* ZaraZara */,
+				AA0500012AAAAA0200000001 /* ZaraZaraTests */,
+				AA0500012AAAAA1700000001 /* ZaraZara-macOS */,
+				AA0500012AAAAA1800000001 /* ZaraZaraTests-macOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0900012AAAAA0200000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0400000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0600000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0800000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0900012AAAAA0100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0300000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100012AAAAA0C00000001 /* EngineTests.swift in Sources */,
+				AA0100012AAAAA0D00000001 /* SettingsTests.swift in Sources */,
+				AA0100012AAAAA5A00000001 /* PhotoZoomTests.swift in Sources */,
+				AA0100012AAAAAE100000001 /* RawDenoiserTests.swift in Sources */,
+				AA0901012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */,
+				AA0100012AAAAA5C00000001 /* LocalizationTests.swift in Sources */,
+				AA0100012AAAAA1500000001 /* PhotoLoaderTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0500000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0900012AAAAA0700000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0100012AAAAA1300000001 /* EngineTests.swift in Sources */,
+				AA0100012AAAAA1400000001 /* SettingsTests.swift in Sources */,
+				AA0100012AAAAA5B00000001 /* PhotoZoomTests.swift in Sources */,
+				AA0100012AAAAAE200000001 /* RawDenoiserTests.swift in Sources */,
+				AA0902012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */,
+				AA0100012AAAAA5D00000001 /* LocalizationTests.swift in Sources */,
+				AA0100012AAAAA1600000001 /* PhotoLoaderTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0A00012AAAAA0100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0500012AAAAA0100000001 /* ZaraZara */;
+			targetProxy = AA0C00012AAAAA0100000001 /* PBXContainerItemProxy */;
+		};
+		AA0A00012AAAAA0200000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0500012AAAAA1700000001 /* ZaraZara-macOS */;
+			targetProxy = AA0C00012AAAAA0300000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AA0D00012AAAAA0100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_TESTING_SEARCH_PATHS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AA0D00012AAAAA0200000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTING_SEARCH_PATHS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA0D00012AAAAA0300000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LLMM2L4997;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_KEY_CFBundleDisplayName = ZaraZara;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+					"\"$(SRCROOT)/target/aarch64-apple-ios/$(RUST_PROFILE_DIR)\"",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.app;
+				PRODUCT_NAME = ZaraZara;
+				REGISTER_APP_GROUPS = YES;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"RUST_TRIPLE[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0D00012AAAAA0400000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = LLMM2L4997;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_KEY_CFBundleDisplayName = ZaraZara;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+					"\"$(SRCROOT)/target/aarch64-apple-ios/$(RUST_PROFILE_DIR)\"",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.app;
+				PRODUCT_NAME = ZaraZara;
+				REGISTER_APP_GROUPS = YES;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"RUST_TRIPLE[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA0D00012AAAAA0500000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.tests;
+				PRODUCT_NAME = ZaraZaraTests;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"RUST_TRIPLE[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ZaraZara.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ZaraZara";
+			};
+			name = Debug;
+		};
+		AA0D00012AAAAA0600000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.tests;
+				PRODUCT_NAME = ZaraZaraTests;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=iphoneos*]" = "aarch64-apple-ios";
+				"RUST_TRIPLE[sdk=iphonesimulator*]" = "aarch64-apple-ios-sim";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ZaraZara.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ZaraZara";
+			};
+			name = Release;
+		};
+		AA0D00012AAAAA0700000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = LLMM2L4997;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.tomokiota.zarazara;
+				PRODUCT_NAME = ZaraZara;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=macosx*]" = "aarch64-apple-darwin";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		AA0D00012AAAAA0800000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = LLMM2L4997;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.tomokiota.zarazara;
+				PRODUCT_NAME = ZaraZara;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=macosx*]" = "aarch64-apple-darwin";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AA0D00012AAAAA0900000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.tests;
+				PRODUCT_NAME = ZaraZaraTests;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=macosx*]" = "aarch64-apple-darwin";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ZaraZara.app/Contents/MacOS/ZaraZara";
+			};
+			name = Debug;
+		};
+		AA0D00012AAAAA1000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+					"@loader_path/Frameworks",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"\"$(SRCROOT)/target/$(RUST_TRIPLE)/$(RUST_PROFILE_DIR)\"",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "-Xcc -fmodule-map-file=$(SRCROOT)/ZaraZara/Rust/module.modulemap";
+				PRODUCT_BUNDLE_IDENTIFIER = com.zarazara.tests;
+				PRODUCT_NAME = ZaraZaraTests;
+				RUST_PROFILE_DIR = debug;
+				"RUST_TRIPLE[sdk=macosx*]" = "aarch64-apple-darwin";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ZaraZara.app/Contents/MacOS/ZaraZara";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0800012AAAAA0100000001 /* Build configuration list for PBXNativeTarget "ZaraZara" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0D00012AAAAA0300000001 /* Debug */,
+				AA0D00012AAAAA0400000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0800012AAAAA0200000001 /* Build configuration list for PBXNativeTarget "ZaraZaraTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0D00012AAAAA0500000001 /* Debug */,
+				AA0D00012AAAAA0600000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0800012AAAAA0300000001 /* Build configuration list for PBXProject "ZaraZara" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0D00012AAAAA0100000001 /* Debug */,
+				AA0D00012AAAAA0200000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0800012AAAAA0400000001 /* Build configuration list for PBXNativeTarget "ZaraZara-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0D00012AAAAA0700000001 /* Debug */,
+				AA0D00012AAAAA0800000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA0800012AAAAA0500000001 /* Build configuration list for PBXNativeTarget "ZaraZaraTests-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA0D00012AAAAA0900000001 /* Debug */,
+				AA0D00012AAAAA1000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0B00012AAAAA0100000001 /* Project object */;
+}
