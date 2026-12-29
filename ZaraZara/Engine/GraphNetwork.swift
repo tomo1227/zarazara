@@ -8,6 +8,42 @@ protocol TileNetwork {
   func denoise(_ values: UnsafeMutablePointer<Float>, sigma: Float) -> Bool
 }
 
+/// A compiled graph with its input buffers, evaluated on the GPU only.
+///
+/// `MPSGraph.run` compiles with optimization level 1, which may move layers to
+/// the Neural Engine. On an iPhone, DnCNN and FFDNet then hang or iOS kills the
+/// app at the first tiles of a photo. Level 0 stays on the GPU.
+struct GPUExecutable {
+  private let executable: MPSGraphExecutable
+  private let queue: MTLCommandQueue
+  private let inputs: [MPSGraphTensorData]
+
+  init(
+    graph: MPSGraph, queue: MTLCommandQueue, feeds: [MPSGraphTensor: MPSGraphTensorData],
+    output: MPSGraphTensor
+  ) throws {
+    let descriptor = MPSGraphCompilationDescriptor()
+    descriptor.optimizationLevel = .level0
+    executable = graph.compile(
+      with: MPSGraphDevice(mtlDevice: queue.device),
+      feeds: feeds.mapValues { MPSGraphShapedType(shape: $0.shape, dataType: $0.dataType) },
+      targetTensors: [output], targetOperations: nil, compilationDescriptor: descriptor)
+    // The executable takes its inputs in an order of its own.
+    inputs = (executable.feedTensors ?? []).compactMap { feeds[$0] }
+    guard inputs.count == feeds.count else { throw DenoisingNetwork.gpuError }
+    self.queue = queue
+  }
+
+  /// Evaluates the graph and copies its output to `values`.
+  func run(into values: UnsafeMutablePointer<Float>) -> Bool {
+    let results = executable.run(
+      with: queue, inputs: inputs, results: nil, executionDescriptor: nil)
+    guard let result = results.first else { return false }
+    result.mpsndarray().readBytes(values, strideBytes: nil)
+    return true
+  }
+}
+
 /// A network with bundled half-precision weights, evaluated on the GPU. The
 /// weight files are written by `tools/convert_kair_weights.py --half`.
 ///
@@ -22,11 +58,9 @@ final class GraphNetwork: TileNetwork {
   }
 
   private let graph = MPSGraph()
-  private let queue: MTLCommandQueue
   private let values: MTLBuffer
   private let level: MTLBuffer
-  private let feeds: [MPSGraphTensor: MPSGraphTensorData]
-  private let output: MPSGraphTensor
+  private let executable: GPUExecutable
 
   /// `body` adds the layers, given the tile and the noise level.
   init(
@@ -39,7 +73,6 @@ final class GraphNetwork: TileNetwork {
       let values = device.makeBuffer(length: count * 4, options: .storageModeShared),
       let level = device.makeBuffer(length: 4, options: .storageModeShared)
     else { throw DenoisingNetwork.gpuError }
-    self.queue = queue
     self.values = values
     self.level = level
 
@@ -52,23 +85,19 @@ final class GraphNetwork: TileNetwork {
       &builder, graph.cast(tile, to: .float16, name: nil),
       graph.cast(sigma, to: .float16, name: nil))
     guard builder.weights.isAtEnd else { throw WeightReader.invalid }
-    output = graph.cast(result, to: .float32, name: "output")
+    let output = graph.cast(result, to: .float32, name: "output")
     var feeds = [tile: MPSGraphTensorData(values, shape: shape, dataType: .float32)]
     if input.hasLevel {
       feeds[sigma] = MPSGraphTensorData(level, shape: [1, 1, 1, 1], dataType: .float32)
     }
-    self.feeds = feeds
+    executable = try GPUExecutable(graph: graph, queue: queue, feeds: feeds, output: output)
   }
 
   func denoise(_ tile: UnsafeMutablePointer<Float>, sigma: Float) -> Bool {
     autoreleasepool {
       values.contents().copyMemory(from: tile, byteCount: values.length)
       level.contents().storeBytes(of: sigma, as: Float.self)
-      let results = graph.run(
-        with: queue, feeds: feeds, targetTensors: [output], targetOperations: nil)
-      guard let result = results[output] else { return false }
-      result.mpsndarray().readBytes(tile, strideBytes: nil)
-      return true
+      return executable.run(into: tile)
     }
   }
 }

@@ -34,12 +34,10 @@ final class DenoisingNetwork: TileNetwork {
   }
 
   private let graph = MPSGraph()
-  private let queue: MTLCommandQueue
   private let side: Int
   private let pixels: MTLBuffer
   private let sigma: MTLBuffer
-  private let feeds: [MPSGraphTensor: MPSGraphTensorData]
-  private let output: MPSGraphTensor
+  private let executable: GPUExecutable
 
   /// `MPSGraph` raises an uncatchable exception on the simulator's GPU.
   static var isSupported: Bool {
@@ -66,7 +64,6 @@ final class DenoisingNetwork: TileNetwork {
       let pixels = device.makeBuffer(length: side * side * 3 * 4, options: .storageModeShared),
       let sigma = device.makeBuffer(length: 4, options: .storageModeShared)
     else { throw Self.gpuError }
-    self.queue = queue
     self.side = side
     self.pixels = pixels
     self.sigma = sigma
@@ -101,12 +98,12 @@ final class DenoisingNetwork: TileNetwork {
         toSpace2DTensor: filtered, widthAxis: 2, heightAxis: 1, depthAxis: 3, blockSize: 2,
         usePixelShuffleOrder: true, name: nil)
     }
-    output = graph.cast(result, to: .float32, name: "output")
+    let output = graph.cast(result, to: .float32, name: "output")
     var feeds = [input: MPSGraphTensorData(pixels, shape: shape, dataType: .float32)]
     if model == .ffdnet {
       feeds[level] = MPSGraphTensorData(sigma, shape: [1, 1, 1, 1], dataType: .float32)
     }
-    self.feeds = feeds
+    executable = try GPUExecutable(graph: graph, queue: queue, feeds: feeds, output: output)
   }
 
   /// Denoises interleaved RGB values in place.
@@ -114,11 +111,7 @@ final class DenoisingNetwork: TileNetwork {
     autoreleasepool {
       pixels.contents().copyMemory(from: rgb, byteCount: pixels.length)
       sigma.contents().storeBytes(of: level, as: Float.self)
-      let results = graph.run(
-        with: queue, feeds: feeds, targetTensors: [output], targetOperations: nil)
-      guard let result = results[output] else { return false }
-      result.mpsndarray().readBytes(rgb, strideBytes: nil)
-      return true
+      return executable.run(into: rgb)
     }
   }
 
