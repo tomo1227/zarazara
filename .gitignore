@@ -25,3 +25,6 @@ apm_modules/
 
 # Code coverage raw profiles
 *.profraw
+
+# Generated denoising output
+/output/
