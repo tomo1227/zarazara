@@ -3,14 +3,14 @@ import SwiftUI
 /// The top screen: nothing but the opened photos.
 struct PhotoGrid: View {
   @Environment(PhotoLibrary.self) private var library
-  private static let spacing: CGFloat = 2
+  private nonisolated static let spacing: CGFloat = 2
   #if os(macOS)
-    private static let minimumWidth: CGFloat = 180
+    private nonisolated static let minimumWidth: CGFloat = 180
     /// The photo marked with the arrow keys, once they are used.
     @State private var markedID: LibraryPhoto.ID?
     @State private var columnCount = 1
   #else
-    private static let minimumWidth: CGFloat = 110
+    private nonisolated static let minimumWidth: CGFloat = 110
   #endif
 
   var body: some View {
