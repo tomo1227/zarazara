@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
   @Environment(PhotoLibrary.self) private var library
   @State private var isPhotoShown = false
+  @State private var isLicensesShown = false
   #if os(iOS)
     @State private var pickedPhotos: [PhotosPickerItem] = []
   #else
@@ -24,6 +25,16 @@ struct ContentView: View {
         #endif
         .toolbar {
           ToolbarItem(placement: .primaryAction) { addButton }
+          ToolbarItem(placement: .automatic) {
+            Button {
+              isLicensesShown = true
+            } label: {
+              Label("Licenses", systemImage: "doc.text")
+            }
+          }
+        }
+        .sheet(isPresented: $isLicensesShown) {
+          LicensesView()
         }
         .navigationDestination(isPresented: $isPhotoShown) {
           PhotoDetailView()

@@ -1,0 +1,35 @@
+Proprietary License
+
+Copyright (c) 2026 Tomoki Ota. All rights reserved.
+
+1. Ownership
+The source code, documentation, and other original material in this repository
+(the "Software") are owned by the copyright holder above. No license is granted
+by this file except as stated in section 3.
+
+2. Restrictions
+Except as expressly permitted in section 3, you may not copy, modify, merge,
+publish, distribute, sublicense, sell, or otherwise use the Software, in whole
+or in part, and you may not create derivative works of it.
+
+3. Limited permissions
+You may view the Software and build it locally for your own evaluation. Any
+other use requires a separate written agreement with the copyright holder, or
+the end-user license terms that accompany an app distributed by the copyright
+holder.
+
+4. Third-party components
+The Software includes or uses third-party components, such as model weights,
+libraries, and data, that are licensed under their own terms. Those terms apply
+to those components and are not changed by this file. Their copyright notices
+and license texts are listed in ZaraZara/Resources/THIRD-PARTY-NOTICES.txt,
+which the app also shows under Licenses. The files under ZaraZara/Models/ keep
+their own license notices. Where a component is available under a choice of
+licenses, the copyright holder has chosen the license stated in that file.
+
+5. No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF,
+OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
