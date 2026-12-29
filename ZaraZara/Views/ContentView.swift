@@ -13,6 +13,7 @@ struct ContentView: View {
   @Environment(ProStore.self) private var pro
   @State private var isLicensesShown = false
   @State private var isBatchConfirmationShown = false
+  @State private var isDropTargeted = false
   #if os(iOS)
     @State private var pickedPhotos: [PhotosPickerItem] = []
   #else
@@ -25,6 +26,32 @@ struct ContentView: View {
       PhotoGrid()
         .safeAreaInset(edge: .bottom, spacing: 0) {
           if let batch = library.batch { BatchBar(batch: batch) }
+        }
+        #if os(macOS)
+          // Files keep their name and extension, which RAW detection needs.
+          .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(\.isFileURL)
+            guard !files.isEmpty else { return false }
+            Task { await library.add(filesAt: files) }
+            return true
+          } isTargeted: {
+            isDropTargeted = $0
+          }
+        #else
+          .dropDestination(for: PhotoFile.self) { photos, _ in
+            guard !photos.isEmpty else { return false }
+            Task {
+              for photo in photos { await add(photo) }
+            }
+            return true
+          } isTargeted: {
+            isDropTargeted = $0
+          }
+        #endif
+        .overlay {
+          Rectangle()
+            .strokeBorder(Color.accentColor, lineWidth: isDropTargeted ? 4 : 0)
+            .allowsHitTesting(false)
         }
         .navigationTitle("ZaraZara")
         #if os(iOS)
@@ -147,15 +174,20 @@ struct ContentView: View {
             library.rejectedNames.append(String(localized: "Photo"))
             continue
           }
-          await library.add(filesAt: [photo.url])
-          try? FileManager.default.removeItem(at: photo.url.deletingLastPathComponent())
+          await add(photo)
         }
       }
+    }
+
+    /// Adds a photo and removes its temporary copy.
+    private func add(_ photo: PhotoFile) async {
+      await library.add(filesAt: [photo.url])
+      try? FileManager.default.removeItem(at: photo.url.deletingLastPathComponent())
     }
   #endif
 }
 
-/// A picked photo copied to a stable URL that keeps its original filename.
+/// A picked or dropped photo copied to a stable URL that keeps its original filename.
 /// `PhotosPickerItem` only offers typeless `Data`; the extension is required
 /// for RAW detection and the ImageIO type hint. (iOS only.)
 #if os(iOS)

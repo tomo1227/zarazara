@@ -21,7 +21,7 @@ struct PhotoGrid: View {
       ContentUnavailableView(
         "No photo yet",
         systemImage: "photo.on.rectangle",
-        description: Text("Choose a photo from your library to get started.")
+        description: Text("Choose photos or drop them here to get started.")
       )
     } else if visiblePhotos.isEmpty {
       ContentUnavailableView {

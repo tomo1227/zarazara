@@ -173,18 +173,18 @@
     "BM3D" : {
       "shouldTranslate" : false
     },
-    "Choose a photo from your library to get started." : {
+    "Choose photos or drop them here to get started." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose a photo from your library to get started."
+            "value" : "Choose photos or drop them here to get started."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "写真を選択して始めましょう。"
+            "value" : "写真を選択するか、ここにドラッグしてください。"
           }
         }
       }
