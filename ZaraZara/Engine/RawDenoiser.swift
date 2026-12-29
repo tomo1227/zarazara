@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import ZarazaraRust
 
@@ -9,7 +10,7 @@ extension Engine {
   /// Develops a denoised copy of the file the same way as the original and
   /// mixes it into `photo`, the developed original.
   static func denoiseRAW(
-    fileAt url: URL, photo: PhotoBuffer, settings: Tuning,
+    fileAt url: URL, decoder: CIRAWDecoderVersion?, photo: PhotoBuffer, settings: Tuning,
     progress: (@Sendable (Double) -> Void)?
   ) throws -> PhotoBuffer {
     var data = try Data(contentsOf: url)
@@ -18,7 +19,9 @@ extension Engine {
     try denoise(&values, of: mosaic, settings: settings) { progress?($0 * denoisingShare) }
     mosaic.replace(values, in: &data)
     values = []
-    let developed = try PhotoLoader.load(data: data, filename: url.lastPathComponent).buffer
+    let developed = try PhotoLoader.load(
+      data: data, filename: url.lastPathComponent, rawDecoder: decoder
+    ).buffer
     guard developed.width == photo.width, developed.height == photo.height else {
       throw EngineError.processing(String(localized: "The photo could not be decoded."))
     }

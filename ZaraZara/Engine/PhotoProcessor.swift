@@ -16,9 +16,12 @@ private actor PhotoDecoder {
 
   func load(
     fileAt url: URL, savedResult: @Sendable () -> DenoisedPhoto?
-  ) throws -> Loaded {
+  ) async throws -> Loaded {
     try Task.checkCancellation()
-    let source = try PhotoLoader.load(fileAt: url)
+    let rawDecoder = try await PhotoLoader.rawDecoder(forFileAt: url)
+    // Others may have been decoded during a download.
+    try Task.checkCancellation()
+    let source = try PhotoLoader.load(fileAt: url, rawDecoder: rawDecoder)
     let result = savedResult()
     return Loaded(
       source: source, image: source.buffer.displayImage, result: result,
@@ -138,12 +141,15 @@ final class PhotoProcessor {
     clearResult()
     phase = .processing(algorithm: tuning.algorithm)
     let rawFile = source?.isRAW == true ? fileURL : nil
+    let rawDecoder = source?.rawDecoder
     let source = original
     task = Task {
       do {
         let startedAt = Date()
         let (output, seconds, image) = try await Task.detached(priority: .userInitiated) {
-          let output = try Engine.denoise(source, settings: tuning, rawFile: rawFile) { fraction in
+          let output = try Engine.denoise(
+            source, settings: tuning, rawFile: rawFile, rawDecoder: rawDecoder
+          ) { fraction in
             // Called on the denoising thread; hop to the main actor. The
             // task may already be cancelled, which is fine: updates are
             // harmless while the run unwinds.

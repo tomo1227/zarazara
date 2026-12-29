@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import ZarazaraRust
 
@@ -169,17 +170,20 @@ enum Engine {
   /// Runs the synchronous Rust denoiser. Call from a background executor;
   /// it can take seconds to minutes depending on algorithm and image size.
   /// `progress` receives a fraction in `0...1` from the denoising thread.
-  /// `rawFile` is the file `input` was developed from, if it is a RAW file.
+  /// `rawFile` is the file `input` was developed from, if it is a RAW file,
+  /// and `rawDecoder` the version that developed it.
   static func denoise(
     _ input: PhotoBuffer,
     settings: Tuning,
     rawFile: URL? = nil,
+    rawDecoder: CIRAWDecoderVersion? = nil,
     progress: (@Sendable (Double) -> Void)? = nil
   ) throws -> PhotoBuffer {
     if settings.algorithm.needsRAW {
       guard let rawFile else { throw RawMosaic.unsupported }
       return try denoiseRAW(
-        fileAt: rawFile, photo: input, settings: settings, progress: progress)
+        fileAt: rawFile, decoder: rawDecoder, photo: input, settings: settings,
+        progress: progress)
     }
     let rustSettings = ZarazaraSettings(
       algorithm: settings.algorithm.ffiValue,

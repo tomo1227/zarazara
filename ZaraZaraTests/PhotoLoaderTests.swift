@@ -101,6 +101,35 @@ final class PhotoLoaderTests: XCTestCase {
     XCTAssertEqual(byData.buffer.pixels, byFile.buffer.pixels)
   }
 
+  // MARK: - RAW decoder
+
+  func testRawDecoderIsNilForOtherFiles() async throws {
+    let decoder = try await PhotoLoader.rawDecoder(forFileAt: makePhoto().url)
+    XCTAssertNil(decoder)
+  }
+
+  /// Version 8 of Apple's decoder turns the night sky magenta.
+  func testDarkAreasOfHighISOPhotoAreNotMagenta() async throws {
+    let url = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../testdata/ALP00690.ARW").standardizedFileURL
+    try XCTSkipUnless(FileManager.default.isReadableFile(atPath: url.path), "No sample photo")
+    let decoder = try await PhotoLoader.rawDecoder(forFileAt: url)
+    try XCTSkipUnless(decoder == .version9, "Version 9 is not available")
+    let loaded = try PhotoLoader.load(fileAt: url, rawDecoder: decoder)
+    XCTAssertEqual(loaded.rawDecoder, .version9)
+    XCTAssertEqual(loaded.buffer.width, 6000)
+    XCTAssertEqual(loaded.buffer.height, 4000)
+    var sums = [0.0, 0.0, 0.0]
+    for y in 1000..<1200 {
+      for x in 4500..<4700 {
+        for channel in 0..<3 {
+          sums[channel] += Double(loaded.buffer.pixels[(y * 6000 + x) * 4 + channel])
+        }
+      }
+    }
+    XCTAssertLessThan(sums[0], sums[1] * 1.5, "red against green")
+  }
+
   // MARK: - Corrupt input
 
   func testLoadCorruptDataThrowsInsteadOfCrashing() {
