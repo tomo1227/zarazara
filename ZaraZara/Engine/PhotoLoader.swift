@@ -115,6 +115,38 @@ enum PhotoLoader {
     UTType(filenameExtension: filenameExtension)?.conforms(to: .rawImage) == true
   }
 
+  /// The filename a photo should be stored under, for RAW detection.
+  ///
+  /// The iOS photo picker hands over the untouched RAW file but names it
+  /// `.jpeg`, so the contents decide when the extension is not a RAW one.
+  static func storageName(forFileAt url: URL) -> String {
+    let name = url.lastPathComponent
+    guard !isRaw(filenameExtension: url.pathExtension),
+      let rawExtension = rawExtension(fromContentsOf: url)
+    else { return name }
+    return url.deletingPathExtension().lastPathComponent + "." + rawExtension
+  }
+
+  /// Most RAW formats look like plain TIFF to ImageIO. It only finds an image
+  /// in them when the type hint names the right format.
+  private static func rawExtension(fromContentsOf url: URL) -> String? {
+    let identifiers = CGImageSourceCopyTypeIdentifiers() as? [String] ?? []
+    for identifier in identifiers {
+      guard let type = UTType(identifier), type.conforms(to: .rawImage),
+        let filenameExtension = type.preferredFilenameExtension,
+        isRaw(filenameExtension: filenameExtension),
+        let source = CGImageSourceCreateWithURL(
+          url as CFURL, [kCGImageSourceTypeIdentifierHint: identifier] as CFDictionary),
+        // The hint is ignored for files that are clearly something else.
+        CGImageSourceGetType(source) as String? == identifier,
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+        properties[kCGImagePropertyPixelWidth as String] != nil
+      else { continue }
+      return filenameExtension
+    }
+    return nil
+  }
+
   /// The upright preview that the camera stored in a RAW file, to show while
   /// the file is developed. `nil` for other files and for tiny previews.
   @concurrent

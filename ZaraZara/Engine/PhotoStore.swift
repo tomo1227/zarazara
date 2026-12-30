@@ -2,7 +2,8 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// A photo copied into the app. The original filename is kept for RAW detection.
+/// A photo copied into the app. The original filename is kept, with
+/// the extension corrected if RAW detection needs it.
 struct StoredPhoto: Sendable {
   let id: String
   let url: URL
@@ -50,7 +51,7 @@ struct PhotoStore: Sendable {
   func add(fileAt source: URL) async throws -> (photo: StoredPhoto, thumbnail: CGImage) {
     let id = UUID().uuidString
     let folder = directory.appending(component: id)
-    let url = folder.appending(component: source.lastPathComponent)
+    let url = folder.appending(component: PhotoLoader.storageName(forFileAt: source))
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     do {
       try FileManager.default.copyItem(at: source, to: url)

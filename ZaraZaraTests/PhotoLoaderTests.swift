@@ -154,6 +154,34 @@ final class PhotoLoaderTests: XCTestCase {
     XCTAssertEqual(photo.height, 6000)
   }
 
+  /// The iOS photo picker names RAW files `.jpeg`.
+  func testRawFileNamedJpegIsStoredAsRaw() async throws {
+    let url = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../testdata/ALP00690.ARW").standardizedFileURL
+    try XCTSkipUnless(FileManager.default.isReadableFile(atPath: url.path), "No sample photo")
+    let folder = URL.temporaryDirectory.appending(component: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let picked = folder.appending(component: "ALP00690.jpeg")
+    try FileManager.default.copyItem(at: url, to: picked)
+
+    let store = PhotoStore(
+      directory: folder.appending(component: "Photos"),
+      results: folder.appending(component: "Results"))
+    let photo = try await store.add(fileAt: picked).photo
+
+    XCTAssertEqual(photo.url.lastPathComponent, "ALP00690.arw")
+    let decoder = try await PhotoLoader.rawDecoder(forFileAt: photo.url)
+    XCTAssertNotNil(decoder)
+  }
+
+  func testStorageNameIsKeptForOtherFiles() throws {
+    let photo = try makePhoto().url
+    XCTAssertEqual(PhotoLoader.storageName(forFileAt: photo), photo.lastPathComponent)
+    let missing = URL(filePath: "/nonexistent/a.ARW")
+    XCTAssertEqual(PhotoLoader.storageName(forFileAt: missing), "a.ARW")
+  }
+
   func testOtherFilesHaveNoEmbeddedPreview() async throws {
     let preview = await PhotoLoader.embeddedPreview(ofFileAt: try makePhoto().url)
     XCTAssertNil(preview)
