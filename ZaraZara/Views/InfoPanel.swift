@@ -77,27 +77,14 @@ private struct PhotoRows: View {
     if let iso = source.exif?.iso {
       LabeledContent("ISO") { Text(verbatim: "\(iso)") }
     }
-    if let time = source.exif?.exposureTime, time > 0 {
-      LabeledContent("Shutter speed") {
-        Text("\(Self.shutterSpeed(time)) s")
-      }
+    if let shutterSpeed = source.exif?.shutterSpeedText {
+      LabeledContent("Shutter speed") { Text("\(shutterSpeed) s") }
     }
-    if let fNumber = source.exif?.fNumber {
-      LabeledContent("Aperture") {
-        Text(verbatim: "f/\(fNumber.formatted(.number.precision(.fractionLength(0...1))))")
-      }
+    if let aperture = source.exif?.apertureText {
+      LabeledContent("Aperture") { Text(verbatim: aperture) }
     }
-    if let focalLength = source.exif?.focalLength {
-      LabeledContent("Focal length") {
-        Text(verbatim: "\(focalLength.formatted(.number.precision(.fractionLength(0...1)))) mm")
-      }
+    if let focalLength = source.exif?.focalLengthText {
+      LabeledContent("Focal length") { Text(verbatim: focalLength) }
     }
-  }
-
-  /// Short exposures as the fraction cameras show, such as 1/250.
-  private static func shutterSpeed(_ time: Double) -> String {
-    time < 0.3
-      ? "1/\(Int((1 / time).rounded()))"
-      : time.formatted(.number.precision(.fractionLength(0...1)))
   }
 }

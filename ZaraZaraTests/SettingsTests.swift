@@ -352,10 +352,7 @@ final class SettingsTests: XCTestCase {
       XCTAssertEqual(library.cameras, ["Test Camera"])
       let found = library.photos(matching: PhotoFilter(minimumISO: 1600))
       XCTAssertEqual(found.map(\.name), ["exif.jpg"])
-      XCTAssertEqual(
-        found.first?.exif,
-        PhotoExif(
-          iso: 3200, exposureTime: 0.004, fNumber: 2.8, focalLength: 35, camera: "Test Camera"))
+      XCTAssertEqual(found.first?.exif?.texts, ["ISO 3200", "1/250 s", "f/2.8", "35 mm"])
       XCTAssertEqual(library.photos(matching: PhotoFilter(format: .other)).count, 4)
     }
   }

@@ -4,6 +4,8 @@ import SwiftUI
 struct PhotoGrid: View {
   @Environment(PhotoLibrary.self) private var library
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
+  @AppStorage(GridOptionsMenu.showsNamesKey) private var showsNames = false
+  @AppStorage(GridOptionsMenu.showsExifKey) private var showsExif = false
   private let filter = StoredPhotoFilter()
   private static let spacing: CGFloat = 2
   #if os(macOS)
@@ -62,7 +64,7 @@ struct PhotoGrid: View {
         spacing: Self.spacing
       ) {
         ForEach(visiblePhotos) { photo in
-          PhotoTile(photo: photo)
+          PhotoTile(photo: photo, showsName: showsNames, showsExif: showsExif)
             .aspectRatio(1, contentMode: .fit)
             #if os(macOS)
               .overlay {
@@ -74,6 +76,16 @@ struct PhotoGrid: View {
         }
       }
     }
+    #if os(iOS)
+      .gesture(TwoFingerTap { toggleInfo() })
+    #endif
+  }
+
+  /// Hides what is written on the photos, or shows all of it.
+  private func toggleInfo() {
+    let isShown = showsNames || showsExif
+    showsNames = !isShown
+    showsExif = !isShown
   }
 
   #if os(macOS)
@@ -87,6 +99,7 @@ struct PhotoGrid: View {
         KeyAction(.rightArrow) { move(by: 1) }
         KeyAction(.upArrow) { move(by: -columnCount) }
         KeyAction(.downArrow) { move(by: columnCount) }
+        KeyAction("i") { toggleInfo() }
         KeyAction(.return) {
           // The marked photo may have been hidden since.
           if let markedID, visiblePhotos.contains(where: { $0.id == markedID }) {
@@ -118,3 +131,20 @@ struct PhotoGrid: View {
     }
   #endif
 }
+
+#if os(iOS)
+  /// A tap with two fingers. It cancels the touches of what is below.
+  private struct TwoFingerTap: UIGestureRecognizerRepresentable {
+    let action: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+      let recognizer = UITapGestureRecognizer()
+      recognizer.numberOfTouchesRequired = 2
+      return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+      action()
+    }
+  }
+#endif

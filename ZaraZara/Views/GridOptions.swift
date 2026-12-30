@@ -41,9 +41,14 @@ enum GridTileSize: String, CaseIterable, Identifiable {
   }
 }
 
-/// Chooses the size of the photos in the grid.
+/// Chooses the size of the photos in the grid and what is written on them.
 struct GridOptionsMenu: View {
+  static let showsNamesKey = "gridShowsNames"
+  static let showsExifKey = "gridShowsExif"
+
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
+  @AppStorage(Self.showsNamesKey) private var showsNames = false
+  @AppStorage(Self.showsExifKey) private var showsExif = false
 
   var body: some View {
     Menu("View options", systemImage: "square.grid.2x2") {
@@ -53,6 +58,10 @@ struct GridOptionsMenu: View {
         }
       }
       .pickerStyle(.inline)
+      Section("Show on photos") {
+        Toggle("File name", isOn: $showsNames)
+        Toggle("Shooting info", isOn: $showsExif)
+      }
     }
   }
 }

@@ -252,6 +252,28 @@ enum PhotoLoader {
 }
 
 extension PhotoExif {
+  /// Short exposures as the fraction cameras show, such as 1/250.
+  var shutterSpeedText: String? {
+    guard let exposureTime, exposureTime > 0 else { return nil }
+    return exposureTime < 0.3
+      ? "1/\(Int((1 / exposureTime).rounded()))" : Self.short(exposureTime)
+  }
+
+  var apertureText: String? { fNumber.map { "f/\(Self.short($0))" } }
+
+  var focalLengthText: String? { focalLength.map { "\(Self.short($0)) mm" } }
+
+  /// The known values as short texts.
+  var texts: [String] {
+    [
+      iso.map { "ISO \($0)" }, shutterSpeedText.map { "\($0) s" }, apertureText, focalLengthText,
+    ].compactMap(\.self)
+  }
+
+  private static func short(_ value: Double) -> String {
+    value.formatted(.number.precision(.fractionLength(0...1)))
+  }
+
   /// Reads the values without decoding the photo.
   init?(fileAt url: URL) {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
