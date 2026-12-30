@@ -94,6 +94,11 @@ struct PhotoStore: Sendable {
     Self.makeThumbnail(of: photo.url)
   }
 
+  @concurrent
+  func exif(of photo: StoredPhoto) async -> PhotoExif? {
+    PhotoExif(fileAt: photo.url)
+  }
+
   private static func makeThumbnail(of url: URL) -> CGImage? {
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     return CGImageSourceCreateThumbnailAtIndex(

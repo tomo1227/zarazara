@@ -41,12 +41,9 @@ enum GridTileSize: String, CaseIterable, Identifiable {
   }
 }
 
-/// Chooses the size of the photos in the grid and which ones it shows.
+/// Chooses the size of the photos in the grid.
 struct GridOptionsMenu: View {
-  static let hidesDenoisedKey = "gridHidesDenoised"
-
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
-  @AppStorage(Self.hidesDenoisedKey) private var hidesDenoised = false
 
   var body: some View {
     Menu("View options", systemImage: "square.grid.2x2") {
@@ -56,7 +53,6 @@ struct GridOptionsMenu: View {
         }
       }
       .pickerStyle(.inline)
-      Toggle("Hide denoised photos", isOn: $hidesDenoised)
     }
   }
 }

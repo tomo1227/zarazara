@@ -9,6 +9,8 @@ struct PhotoExif: Equatable, Sendable {
   var exposureTime: Double?
   var fNumber: Double?
   var focalLength: Double?
+  /// The camera model.
+  var camera: String?
 }
 
 /// A photo loaded by ``PhotoLoader``: the working raster plus the metadata
@@ -250,18 +252,31 @@ enum PhotoLoader {
 }
 
 extension PhotoExif {
-  /// Extracts ISO, exposure time, F-number and focal length, matching Astrux.
+  /// Reads the values without decoding the photo.
+  init?(fileAt url: URL) {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
+    else { return nil }
+    self.init(properties: properties)
+  }
+
+  /// Extracts ISO, exposure time, F-number and focal length, matching Astrux,
+  /// and the camera model.
   init?(properties: [String: Any]) {
     guard let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] else {
       return nil
     }
+    let tiff = properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
+    let camera = (tiff?[kCGImagePropertyTIFFModel as String] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
     self.init(
       iso: (exif[kCGImagePropertyExifISOSpeedRatings as String] as? [Any])?.compactMap {
         ($0 as? NSNumber)?.intValue
       }.first,
       exposureTime: exif[kCGImagePropertyExifExposureTime as String] as? Double,
       fNumber: exif[kCGImagePropertyExifFNumber as String] as? Double,
-      focalLength: exif[kCGImagePropertyExifFocalLength as String] as? Double
+      focalLength: exif[kCGImagePropertyExifFocalLength as String] as? Double,
+      camera: camera?.isEmpty == false ? camera : nil
     )
   }
 }

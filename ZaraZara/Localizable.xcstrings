@@ -71,18 +71,18 @@
         }
       }
     },
-    "All photos are denoised" : {
+    "All" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All photos are denoised"
+            "value" : "All"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべての写真が処理済みです"
+            "value" : "すべて"
           }
         }
       }
@@ -173,6 +173,22 @@
     "BM3D" : {
       "shouldTranslate" : false
     },
+    "Camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラ"
+          }
+        }
+      }
+    },
     "Choose photos or drop them here to get started." : {
       "localizations" : {
         "en" : {
@@ -217,6 +233,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "色差"
+          }
+        }
+      }
+    },
+    "Clear filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear filter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込みを解除"
           }
         }
       }
@@ -317,6 +349,22 @@
         }
       }
     },
+    "Denoised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denoised"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済み"
+          }
+        }
+      }
+    },
     "Denoised %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -345,22 +393,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ノイズ除去後の写真"
-          }
-        }
-      }
-    },
-    "Denoised photos are hidden." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denoised photos are hidden."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "処理済みの写真は非表示になっています。"
           }
         }
       }
@@ -531,6 +563,22 @@
     "FFDNet" : {
       "shouldTranslate" : false
     },
+    "Filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込み"
+          }
+        }
+      }
+    },
     "Focal length" : {
       "localizations" : {
         "en" : {
@@ -547,6 +595,22 @@
         }
       }
     },
+    "Format" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "形式"
+          }
+        }
+      }
+    },
     "Free exports left today: %lld" : {
       "localizations" : {
         "en" : {
@@ -559,22 +623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日の無料書き出し：残り%lld回"
-          }
-        }
-      }
-    },
-    "Hide denoised photos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide denoised photos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "処理済みの写真を隠す"
           }
         }
       }
@@ -741,6 +789,22 @@
     },
     "ISO" : {
       "shouldTranslate" : false
+    },
+    "ISO %@ or higher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO %@ or higher"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO %@以上"
+          }
+        }
+      }
     },
     "JPEG (8-bit)" : {
       "localizations" : {
@@ -937,6 +1001,22 @@
         }
       }
     },
+    "No matching photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件に合う写真がありません"
+          }
+        }
+      }
+    },
     "No photo yet" : {
       "localizations" : {
         "en" : {
@@ -988,6 +1068,22 @@
     "Non-local means" : {
       "shouldTranslate" : false
     },
+    "Not denoised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not denoised"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未処理"
+          }
+        }
+      }
+    },
     "Not denoised yet." : {
       "localizations" : {
         "en" : {
@@ -1004,6 +1100,38 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン"
+          }
+        }
+      }
+    },
     "Original" : {
       "localizations" : {
         "en" : {
@@ -1016,6 +1144,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "元の写真"
+          }
+        }
+      }
+    },
+    "Other than RAW" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other than RAW"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW以外"
           }
         }
       }
@@ -1128,6 +1272,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "処理時間"
+          }
+        }
+      }
+    },
+    "RAW" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW"
           }
         }
       }
@@ -1276,22 +1436,6 @@
         }
       }
     },
-    "Show denoised photos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show denoised photos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "処理済みの写真を表示"
-          }
-        }
-      }
-    },
     "Shutter speed" : {
       "localizations" : {
         "en" : {
@@ -1368,6 +1512,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分割位置 %lldパーセント"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状態"
           }
         }
       }
@@ -1512,6 +1672,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "書き出し先を作成できませんでした。"
+          }
+        }
+      }
+    },
+    "The filter hides all photos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filter hides all photos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込みにより、すべての写真が非表示になっています。"
           }
         }
       }

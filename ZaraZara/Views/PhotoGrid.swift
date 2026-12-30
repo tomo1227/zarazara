@@ -4,7 +4,7 @@ import SwiftUI
 struct PhotoGrid: View {
   @Environment(PhotoLibrary.self) private var library
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
-  @AppStorage(GridOptionsMenu.hidesDenoisedKey) private var hidesDenoised = false
+  private let filter = StoredPhotoFilter()
   private static let spacing: CGFloat = 2
   #if os(macOS)
     /// The photo marked with the arrow keys, once they are used.
@@ -13,7 +13,7 @@ struct PhotoGrid: View {
   #endif
 
   private var visiblePhotos: [LibraryPhoto] {
-    hidesDenoised ? library.pendingPhotos : library.photos
+    library.photos(matching: filter.value)
   }
 
   var body: some View {
@@ -25,11 +25,11 @@ struct PhotoGrid: View {
       )
     } else if visiblePhotos.isEmpty {
       ContentUnavailableView {
-        Label("All photos are denoised", systemImage: "checkmark.circle")
+        Label("No matching photos", systemImage: "line.3.horizontal.decrease.circle")
       } description: {
-        Text("Denoised photos are hidden.")
+        Text("The filter hides all photos.")
       } actions: {
-        Button("Show denoised photos") { hidesDenoised = false }
+        Button("Clear filter") { filter.value = PhotoFilter() }
       }
     } else {
       #if os(macOS)

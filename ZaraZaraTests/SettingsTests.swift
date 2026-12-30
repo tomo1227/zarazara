@@ -310,6 +310,56 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(first.isDenoised)
   }
 
+  func testFilterCombinesItsConditions() {
+    let exif = PhotoExif(iso: 3200, camera: "A")
+    func matches(_ filter: PhotoFilter, exif: PhotoExif?) -> Bool {
+      filter.matches(isDenoised: true, isRAW: true, exif: exif)
+    }
+    XCTAssertTrue(matches(PhotoFilter(), exif: nil))
+    XCTAssertTrue(
+      matches(
+        PhotoFilter(status: .denoised, format: .raw, minimumISO: 3200, camera: "A"), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(status: .notDenoised, camera: "A"), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(format: .other), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(minimumISO: 6400), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(minimumISO: 800), exif: nil))
+    XCTAssertFalse(matches(PhotoFilter(camera: "B"), exif: exif))
+  }
+
+  /// The values are there for new photos and after a relaunch.
+  @MainActor
+  func testPhotosAreFilteredByTheirExif() async throws {
+    let (library, store) = try await makeLibrary()
+    let url = try temporaryDirectory().appending(component: "exif.jpg")
+    let properties: [CFString: Any] = [
+      kCGImagePropertyExifDictionary: [
+        kCGImagePropertyExifISOSpeedRatings: [3200], kCGImagePropertyExifExposureTime: 0.004,
+        kCGImagePropertyExifFNumber: 2.8, kCGImagePropertyExifFocalLength: 35,
+      ],
+      kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFModel: "Test Camera"],
+    ]
+    try PhotoCodec.encodeJPEG(
+      PhotoBuffer(width: 8, height: 8, pixels: [UInt16](repeating: .max, count: 256)),
+      propertiesPlist: PropertyListSerialization.data(
+        fromPropertyList: properties, format: .binary, options: 0)
+    ).write(to: url)
+    await library.add(filesAt: [url])
+    let relaunched = PhotoLibrary(store: store)
+    await relaunched.restore()
+
+    for library in [library, relaunched] {
+      XCTAssertEqual(library.photos.count, 4)
+      XCTAssertEqual(library.cameras, ["Test Camera"])
+      let found = library.photos(matching: PhotoFilter(minimumISO: 1600))
+      XCTAssertEqual(found.map(\.name), ["exif.jpg"])
+      XCTAssertEqual(
+        found.first?.exif,
+        PhotoExif(
+          iso: 3200, exposureTime: 0.004, fNumber: 2.8, focalLength: 35, camera: "Test Camera"))
+      XCTAssertEqual(library.photos(matching: PhotoFilter(format: .other)).count, 4)
+    }
+  }
+
   @MainActor
   func testBatchDenoisesThePhotosWithoutAResult() async throws {
     let (library, _) = try await makeLibrary()

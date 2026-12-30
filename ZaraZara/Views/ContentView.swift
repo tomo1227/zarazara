@@ -61,6 +61,9 @@ struct ContentView: View {
           ToolbarItem(placement: .primaryAction) { addButton }
           ToolbarItem(placement: .primaryAction) { batchButton }
           ToolbarItem(placement: .automatic) {
+            FilterMenu().disabled(library.photos.isEmpty)
+          }
+          ToolbarItem(placement: .automatic) {
             GridOptionsMenu().disabled(library.photos.isEmpty)
           }
           ToolbarItem(placement: .automatic) { moreMenu }

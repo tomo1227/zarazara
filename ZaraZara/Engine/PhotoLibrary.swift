@@ -9,17 +9,21 @@ final class LibraryPhoto: Identifiable {
   nonisolated let id: String
   let stored: StoredPhoto
   let processor = PhotoProcessor()
+  let isRAW: Bool
   fileprivate(set) var thumbnail: CGImage?
+  fileprivate(set) var exif: PhotoExif?
   fileprivate var hasSavedResult = false
   fileprivate var saving: Task<Void, Never>?
 
   var name: String { stored.url.lastPathComponent }
   var isDenoised: Bool { processor.result != nil || hasSavedResult }
 
-  init(stored: StoredPhoto, thumbnail: CGImage? = nil) {
+  init(stored: StoredPhoto, thumbnail: CGImage? = nil, exif: PhotoExif? = nil) {
     id = stored.id
     self.stored = stored
+    isRAW = PhotoLoader.isRaw(filenameExtension: stored.url.pathExtension)
     self.thumbnail = thumbnail
+    self.exif = exif
   }
 }
 
@@ -79,6 +83,10 @@ final class PhotoLibrary {
     let restored = store.load().map { LibraryPhoto(stored: $0) }
     photos = restored + photos
     restored.forEach(observeFinish)
+    // Much faster than the thumbnails, and the filter needs all of them.
+    for photo in restored {
+      photo.exif = await store.exif(of: photo.stored)
+    }
     for photo in restored {
       photo.thumbnail = await store.thumbnail(of: photo.stored)
     }
@@ -93,7 +101,8 @@ final class PhotoLibrary {
         rejectedNames.append(url.lastPathComponent)
         continue
       }
-      let photo = LibraryPhoto(stored: stored, thumbnail: thumbnail)
+      let photo = await LibraryPhoto(
+        stored: stored, thumbnail: thumbnail, exif: store.exif(of: stored))
       observeFinish(photo)
       photos.append(photo)
       saveOrder()
