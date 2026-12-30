@@ -35,6 +35,15 @@ enum GridTileSize: String, CaseIterable, Identifiable {
     #endif
   }
 
+  /// The size to show when a pinch scales photos of this size.
+  func magnified(by magnification: CGFloat) -> GridTileSize {
+    let width = minimumWidth * max(magnification, 0.01)
+    // Compares ratios, so that both directions take the same effort.
+    return Self.allCases.min {
+      abs(log(width / $0.minimumWidth)) < abs(log(width / $1.minimumWidth))
+    } ?? self
+  }
+
   /// As many columns as an adaptive grid item makes.
   func columnCount(width: CGFloat, spacing: CGFloat) -> Int {
     max(1, Int((width + spacing) / (minimumWidth + spacing)))

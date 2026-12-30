@@ -310,6 +310,14 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(first.isDenoised)
   }
 
+  func testPinchingChangesTheSizeInTheGrid() {
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 1.1), .medium)
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 1.5), .large)
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 0.6), .small)
+    XCTAssertEqual(GridTileSize.small.magnified(by: 10), .large)
+    XCTAssertEqual(GridTileSize.large.magnified(by: 0), .small)
+  }
+
   func testFilterCombinesItsConditions() {
     let exif = PhotoExif(iso: 3200, camera: "A")
     func matches(_ filter: PhotoFilter, exif: PhotoExif?) -> Bool {

@@ -8,6 +8,10 @@ struct PhotoGrid: View {
   @AppStorage(GridOptionsMenu.showsExifKey) private var showsExif = false
   private let filter = StoredPhotoFilter()
   private static let spacing: CGFloat = 2
+  /// The size when the current pinch began.
+  @State private var pinchStart: GridTileSize?
+  /// Keeps the same photos on screen while their size changes.
+  @State private var centeredID: LibraryPhoto.ID?
   #if os(macOS)
     /// The photo marked with the arrow keys, once they are used.
     @State private var markedID: LibraryPhoto.ID?
@@ -75,10 +79,25 @@ struct PhotoGrid: View {
             #endif
         }
       }
+      .scrollTargetLayout()
     }
+    .scrollPosition(id: $centeredID, anchor: .center)
+    // Before the photos, which would open when the fingers are lifted.
+    .highPriorityGesture(pinch)
     #if os(iOS)
       .gesture(TwoFingerTap { toggleInfo() })
     #endif
+  }
+
+  private var pinch: some Gesture {
+    MagnifyGesture()
+      .onChanged { value in
+        let start = pinchStart ?? tileSize
+        pinchStart = start
+        let size = start.magnified(by: value.magnification)
+        if size != tileSize { withAnimation(.snappy) { tileSize = size } }
+      }
+      .onEnded { _ in pinchStart = nil }
   }
 
   /// Hides what is written on the photos, or shows all of it.
