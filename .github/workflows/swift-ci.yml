@@ -22,8 +22,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # A simulator is so slow after its first boot that tests time out and
-      # StoreKit has no products yet. It settles while the app is built.
+      # A simulator is so slow after its first boot that tests time out.
+      # It settles while the app is built.
       - name: Boot simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -er '
