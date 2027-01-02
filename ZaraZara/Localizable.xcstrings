@@ -2298,6 +2298,22 @@
           }
         }
       }
+    },
+    "The file has layers that would be lost. Save to a new file instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has layers that would be lost. Save to a new file instead."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーが失われるため、このファイルには上書きできません。別のファイルに保存してください。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
