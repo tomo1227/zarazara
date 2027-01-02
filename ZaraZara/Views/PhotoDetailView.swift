@@ -7,8 +7,8 @@ struct PhotoDetailView: View {
   @Environment(TuningModel.self) private var tuning
   @Environment(ProStore.self) private var pro
   @AppStorage(ExportFormat.storageKey) private var format = ExportFormat.png
-  @State private var sharedPhoto: PhotoExport?
   @State private var saver = PhotoSaver()
+  @State private var sharer = PhotoSharer()
   @State private var comparison = ComparisonState()
   @FocusState private var isPanelFocused: Bool
 
@@ -21,8 +21,8 @@ struct PhotoDetailView: View {
       .toolbar { toolbarContent }
       // Denoising again keeps the zoomed spot; another photo starts over.
       .onChange(of: library.selectedID) { comparison = ComparisonState() }
-      .sheet(item: $sharedPhoto) { ExportSheet(photo: $0) }
       .photoSaving(saver)
+      .photoSharing(sharer)
       #if os(macOS)
         .background {
           OptionKeyReader {
@@ -55,12 +55,10 @@ struct PhotoDetailView: View {
         processor.process(with: tuning.value)
       }
       .disabled(!library.canProcess)
-      SaveButton(phase: saver.phase, onSave: save)
+      SaveButton(saver: saver, onSave: save)
         .disabled(processor.result == nil || saver.phase == .saving)
-      Button("Share", systemImage: "square.and.arrow.up") {
-        if pro.unlockExport() { sharedPhoto = denoisedPhoto }
-      }
-      .disabled(processor.result == nil)
+      ShareButton(isPreparing: sharer.isPreparing, onShare: share)
+        .disabled(processor.result == nil || sharer.isPreparing)
     }
   }
 
@@ -70,9 +68,18 @@ struct PhotoDetailView: View {
     }
   }
 
+  /// The name of the selected photo without its extension.
+  private var exportName: String {
+    ((library.selected?.name ?? "ZaraZara") as NSString).deletingPathExtension
+  }
+
   private func save() {
-    guard let photo = denoisedPhoto, let selected = library.selected else { return }
-    let name = (selected.name as NSString).deletingPathExtension
-    saver.save(photo, name: name, countingIn: pro)
+    guard let denoisedPhoto else { return }
+    saver.save(denoisedPhoto, name: exportName, countingIn: pro)
+  }
+
+  private func share() {
+    guard let denoisedPhoto else { return }
+    sharer.share(denoisedPhoto, name: exportName, allowedBy: pro)
   }
 }

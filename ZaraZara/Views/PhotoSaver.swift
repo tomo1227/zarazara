@@ -27,6 +27,9 @@ final class PhotoSaver {
   private(set) var file: EncodedPhoto?
   private(set) var fileName = ""
 
+  /// Whether the user has to wait, and not the app for the user.
+  var isPreparing: Bool { phase == .saving && file == nil }
+
   func save(_ photo: PhotoExport, name: String, countingIn pro: ProStore) {
     guard phase != .saving, pro.unlockExport() else { return }
     phase = .saving
@@ -117,12 +120,22 @@ struct EncodedPhoto: FileDocument {
 
 /// Saves when pressed. Holding it down offers the settings for saving.
 struct SaveButton: View {
-  let phase: PhotoSaver.Phase
+  let saver: PhotoSaver
   let onSave: () -> Void
   @Environment(ProStore.self) private var pro
   @AppStorage(ExportFormat.storageKey) private var format = ExportFormat.png
 
   var body: some View {
+    if saver.isPreparing {
+      ProgressView()
+        .controlSize(.small)
+        .accessibilityLabel("Saving…")
+    } else {
+      menu
+    }
+  }
+
+  private var menu: some View {
     Menu {
       Picker("Format", selection: $format) {
         ForEach(ExportFormat.allCases) { format in
@@ -134,7 +147,7 @@ struct SaveButton: View {
         Section { Text("Free exports left today: \(pro.freeExportsLeft())") }
       }
     } label: {
-      if phase == .saved {
+      if saver.phase == .saved {
         Label("Saved", systemImage: "checkmark")
       } else {
         Label("Save", systemImage: "square.and.arrow.down")
@@ -142,7 +155,6 @@ struct SaveButton: View {
     } primaryAction: {
       onSave()
     }
-    .sensoryFeedback(.success, trigger: phase) { _, new in new == .saved }
     #if os(macOS)
       .help("Save to a file (hold to choose the format)")
     #endif
@@ -163,6 +175,7 @@ private struct PhotoSaving: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .sensoryFeedback(.success, trigger: saver.phase) { _, new in new == .saved }
       #if os(macOS)
         .fileExporter(
           isPresented: Binding(get: { saver.file != nil }, set: { _ in }),
