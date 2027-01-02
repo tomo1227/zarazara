@@ -35,6 +35,16 @@ struct ZaraZaraApp: App {
     }
     #if os(macOS)
       .defaultSize(width: 1200, height: 800)
+      .commands { ManualCommands() }
+    #endif
+    #if os(macOS)
+      Window("ZaraZara Manual", id: ManualView.windowID) {
+        ManualView()
+      }
+      .defaultSize(width: 720, height: 800)
+      .restorationBehavior(.disabled)
+      // Photos from other apps belong in the main window.
+      .handlesExternalEvents(matching: [])
     #endif
   }
 }

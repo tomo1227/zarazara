@@ -12,6 +12,9 @@ struct ContentView: View {
   @Environment(TuningModel.self) private var tuning
   @Environment(ProStore.self) private var pro
   @State private var isLicensesShown = false
+  #if os(iOS)
+    @State private var isManualShown = false
+  #endif
   @State private var batchRequest: BatchRequest?
   @State private var isDropTargeted = false
   private let filter = StoredPhotoFilter()
@@ -110,6 +113,9 @@ struct ContentView: View {
         .sheet(isPresented: $isLicensesShown) {
           LicensesView()
         }
+        #if os(iOS)
+          .sheet(isPresented: $isManualShown) { ManualView() }
+        #endif
         .navigationDestination(isPresented: $isPhotoShown) {
           PhotoDetailView()
             .onDisappear {
@@ -210,6 +216,10 @@ struct ContentView: View {
       } else {
         Button("ZaraZara Pro", systemImage: "sparkles") { pro.isPaywallShown = true }
       }
+      #if os(iOS)
+        // The Mac has it in the Help menu.
+        Button("Manual", systemImage: "book") { isManualShown = true }
+      #endif
       Button("Licenses", systemImage: "doc.text") { isLicensesShown = true }
     }
   }

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZaraZara Manual</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: -apple-system-body; line-height: 1.7; max-width: 44em; margin: 0 auto; padding: 1em 1.25em 3em; overflow-wrap: break-word; }
+h1 { font-size: 1.5em; line-height: 1.4; }
+h2 { font-size: 1.35em; margin-top: 2.2em; padding-top: 0.6em; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+h3 { font-size: 1.1em; margin-top: 1.8em; }
+li { margin: 0.3em 0; }
+a { color: LinkText; }
+table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: 0.92em; line-height: 1.5; }
+th, td { min-width: 4.2em; text-align: start; vertical-align: top; padding: 0.5em 0.6em; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+th { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>ZaraZara Manual</h1>
+<nav aria-label="Contents">
+<ul>
+<li><a href="#s1">Introduction</a></li>
+<li><a href="#s2">Requirements and supported photos</a></li>
+<li><a href="#s3">Basic use</a></li>
+<li><a href="#s4">Methods and settings</a></li>
+<li><a href="#s5">Save and share</a></li>
+<li><a href="#s6">Use with Lightroom (Mac)</a></li>
+<li><a href="#s7">Free version and ZaraZara Pro</a></li>
+<li><a href="#s8">Troubleshooting</a></li>
+</ul>
+</nav>
+<h2 id="s1">Introduction</h2>
+<p>ZaraZara removes noise from photos. It runs on iPhone, iPad and Mac, and works with RAW, JPEG, PNG, TIFF and other photos.</p>
+<p>Start with these four steps.</p>
+<ol>
+<li>Add photos, and open one from the list.</li>
+<li>Press “Denoise”. You do not have to change any settings at first.</li>
+<li>Zoom in and move the divider to compare the photo before and after.</li>
+<li>Press “Save”. The original photo stays as it is.</li>
+</ol>
+<p>If you are new to the app, read up to “Basic use”. Open the other chapters when you need them.</p>
+<h2 id="s2">Requirements and supported photos</h2>
+<ul>
+<li>iPhone and iPad: iOS 27.0 or iPadOS 27.0, or later</li>
+<li>Mac: macOS 27.0 or later</li>
+<li>Languages: Japanese and English. The app follows the language of your device.</li>
+</ul>
+<p>Whether a RAW file can be opened depends on the camera model and the recording format.</p>
+<h3>Photos that work with the RAW-only methods</h3>
+<p>“Pro RAW Denoise” and “Learned nonlocal” remove noise from the RAW data before it is developed. They work with the RAW files below. “Bayer” is the color layout of the sensor in many digital cameras.</p>
+<table>
+<thead><tr><th>Type of RAW file</th><th>Mac</th><th>iPhone, iPad</th></tr></thead>
+<tbody>
+<tr><td>Uncompressed Bayer RAW (such as ARW, DNG)</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Compressed Bayer RAW (such as CR3, compressed ARW)</td><td>Yes</td><td>No</td></tr>
+<tr><td>X-Trans (some Fujifilm models)</td><td>No</td><td>No</td></tr>
+<tr><td>Apple ProRAW</td><td>No</td><td>No</td></tr>
+</tbody>
+</table>
+<p>Even files marked “Yes” can fail, for example when a photo has little noise. Use another method for photos that the RAW-only methods do not support.</p>
+<h2 id="s3">Basic use</h2>
+<h3>Denoise one photo</h3>
+<ol>
+<li>Press “Choose photo” and choose photos. You can choose several at once. You can also drag photos onto the list.</li>
+<li>Press a photo in the list to open it.</li>
+<li>If needed, change the method or its strength in the “Settings” tab.</li>
+<li>Press “Denoise” (the magic wand icon).</li>
+<li>Compare the photo before and after.</li>
+<li>Press “Save” or “Share”.</li>
+</ol>
+<p>On iPhone and iPad, you choose photos from your photo library, and saved photos go to the Photos app. On the Mac, you add files and choose where to save the result.</p>
+<h3>Compare before and after</h3>
+<p>The photo before denoising is on the left of the divider, and the result is on the right. The difference is hard to see while the whole photo is shown, so zoom in to compare.</p>
+<table>
+<thead><tr><th>To do this</th><th>iPhone, iPad</th><th>Mac</th></tr></thead>
+<tbody>
+<tr><td>Move the divider</td><td>Tap or drag with one finger</td><td>Click or drag</td></tr>
+<tr><td>Zoom</td><td>Pinch with two fingers</td><td>Pinch on the trackpad</td></tr>
+<tr><td>Move the photo while zoomed in</td><td>Drag with two fingers</td><td>Scroll with two fingers</td></tr>
+<tr><td>Reset the zoom</td><td>Press the zoom factor at the top of the panel</td><td>Press the zoom factor or the Space bar</td></tr>
+<tr><td>Show the photo in black and white</td><td>“Black &amp; white” button</td><td>“Black &amp; white” button or the Option key</td></tr>
+<tr><td>Switch to another photo</td><td>Press a thumbnail below the photo</td><td>Press a thumbnail or the left and right arrow keys</td></tr>
+</tbody>
+</table>
+<p>Black and white is only for checking on screen. It does not change the colors of the saved photo.</p>
+<p>After you change the settings and denoise again, you can choose “Previous result” under “Compare with” in the “Info” tab. The same tab shows the settings that were used, the processing time and the shooting info. On the Mac, the I key switches between “Settings” and “Info”.</p>
+<h3>Denoise several photos at once</h3>
+<p>This requires ZaraZara Pro.</p>
+<ol>
+<li>Press “Denoise all” in the list. To denoise only some photos, press “Select”, choose the photos, and then press “Denoise”.</li>
+<li>Choose the method and its strength.</li>
+<li>To include photos that are already denoised, turn on “Denoise again photos that already have a result”.</li>
+<li>Press “Denoise”.</li>
+</ol>
+<p>“Stop” takes effect after the current photo is finished. Photos are saved one at a time.</p>
+<h3>Organize the list</h3>
+<ul>
+<li>Filter: press “Filter” and choose a status, format, ISO or camera.</li>
+<li>Change the view: under “View options”, choose the photo size, and whether the file name and shooting info are shown on the photos. On iPhone and iPad, press “More” to find “View options”.</li>
+<li>Remove: touch and hold a photo and choose “Remove”. On the Mac, right-click it.</li>
+</ul>
+<p>Removing a photo deletes the app’s copy and the result. The original file is not deleted.</p>
+<h3>What is kept after you close the app</h3>
+<ul>
+<li>Kept: the photos you added, the latest result of each photo, and the format and bit depth for saving</li>
+<li>Not kept: the denoising settings. They return to their defaults the next time you open the app.</li>
+</ul>
+<h2 id="s4">Methods and settings</h2>
+<p>Start with “Bilateral”, the default. Change the method or the settings when noise remains or detail is lost.</p>
+<h3>Choose a method</h3>
+<p>Choose the method under “Algorithm” in the “Settings” tab.</p>
+<table>
+<thead><tr><th>Method</th><th>What it does</th><th>Availability</th></tr></thead>
+<tbody>
+<tr><td>Bilateral</td><td>Works fast and keeps edges</td><td>Free</td></tr>
+<tr><td>Median</td><td>Removes noise that looks like scattered white and black dots. Fine detail can be lost</td><td>Free</td></tr>
+<tr><td>Non-local means</td><td>Compares similar parts of the photo. Slow on large images</td><td>Free</td></tr>
+<tr><td>Wavelet</td><td>Splits the image into steps from fine to coarse patterns. Does not work on images with transparent parts</td><td>Free</td></tr>
+<tr><td>BM3D</td><td>Groups similar parts, and treats brightness and color separately</td><td>Free</td></tr>
+<tr><td>Total variation</td><td>Smooths the photo while keeping edges. Fine texture can be lost</td><td>Free</td></tr>
+<tr><td>DnCNN</td><td>AI that judges the amount of noise by itself</td><td>Free</td></tr>
+<tr><td>FFDNet</td><td>AI that lets you set the amount of noise</td><td>Free</td></tr>
+<tr><td>DRUNet</td><td>Larger AI than FFDNet. Takes longer than FFDNet</td><td>Pro</td></tr>
+<tr><td>Pro RAW Denoise</td><td>AI that works on RAW data before it is developed</td><td>Pro, RAW only</td></tr>
+<tr><td>Learned nonlocal</td><td>AI that groups similar parts of the RAW data before it is developed. Takes longer than Pro RAW Denoise</td><td>Pro, RAW only</td></tr>
+</tbody>
+</table>
+<h3>Adjust the settings</h3>
+<table>
+<thead><tr><th>Setting</th><th>Effect of raising it or turning it on</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td>Luminance</td><td>Removes more of the grain in brightness</td><td>0.80</td></tr>
+<tr><td>Chroma</td><td>Removes more of the color blotches</td><td>0.90</td></tr>
+<tr><td>Detail preservation</td><td>Keeps more detail, and also more noise</td><td>0.70</td></tr>
+<tr><td>Set noise level manually</td><td>Uses the value you set instead of an estimate from the photo</td><td>Off</td></tr>
+<tr><td>Edge protection</td><td>Keeps edges from getting blurred</td><td>On</td></tr>
+<tr><td>Sharpness</td><td>Sharpens edges after denoising. 0 does nothing</td><td>0.50</td></tr>
+</tbody>
+</table>
+<p>“Detail preservation” and “Set noise level manually” appear only for methods that use them. Double-tap the thumb of a slider to restore its default. On the Mac, double-click it.</p>
+<p>Changing a setting does not change the result by itself. Press “Denoise” again.</p>
+<h3>What to change when the result looks wrong</h3>
+<table>
+<thead><tr><th>Result</th><th>What to try</th></tr></thead>
+<tbody>
+<tr><td>Grain remains</td><td>Raise “Luminance”. Then lower “Detail preservation”</td></tr>
+<tr><td>Color blotches remain</td><td>Raise “Chroma”</td></tr>
+<tr><td>Detail or texture is gone</td><td>Raise “Detail preservation”. Then lower “Luminance”</td></tr>
+<tr><td>Edges are blurred</td><td>Turn on “Edge protection”. Then raise “Sharpness”</td></tr>
+<tr><td>Edges look too strong</td><td>Lower “Sharpness”</td></tr>
+</tbody>
+</table>
+<h2 id="s5">Save and share</h2>
+<h3>Choose the format and bit depth</h3>
+<ol>
+<li>With a photo open, touch and hold “Save”.</li>
+<li>Choose the format and bit depth.</li>
+<li>Press “Save”.</li>
+</ol>
+<p>“Share” uses the same format and bit depth. The default is 16-bit PNG.</p>
+<table>
+<thead><tr><th>Format</th><th>Bit depths</th></tr></thead>
+<tbody>
+<tr><td>DNG</td><td>16</td></tr>
+<tr><td>PNG</td><td>8, 16</td></tr>
+<tr><td>TIFF</td><td>8, 16</td></tr>
+<tr><td>PSD (without layers)</td><td>8, 16</td></tr>
+<tr><td>HEIC</td><td>8, 10</td></tr>
+<tr><td>JPEG</td><td>8</td></tr>
+</tbody>
+</table>
+<h3>Save as DNG</h3>
+<p>With a DNG file, you can adjust the white balance and exposure in another RAW developer. Whether you can choose DNG depends on the photo and the method.</p>
+<table>
+<thead><tr><th>Photo and method</th><th>Mac</th><th>iPhone, iPad</th></tr></thead>
+<tbody>
+<tr><td>Bayer RAW, denoised with a RAW-only method</td><td>Yes</td><td>Only if the original is an uncompressed DNG</td></tr>
+<tr><td>X-Trans RAW, denoised with any other method</td><td>Yes</td><td>No</td></tr>
+<tr><td>Apple ProRAW, denoised with any other method</td><td>Yes</td><td>Yes</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Saving takes time, because the photo is denoised again with the same settings.</li>
+<li>The “Sharpness” setting is not applied.</li>
+<li>The app that opens the DNG develops it, so it looks slightly different from ZaraZara.</li>
+</ul>
+<h2 id="s6">Use with Lightroom (Mac)</h2>
+<p>You can denoise a photo from Lightroom in ZaraZara and return the result to Lightroom.</p>
+<h3>Set up</h3>
+<ul>
+<li>Lightroom Classic: open “External Editing” in the preferences, and choose ZaraZara under “Additional External Editor”.</li>
+<li>Lightroom (cloud version): choose ZaraZara in the list of applications that appears when you send a photo.</li>
+</ul>
+<p>Set the file format to uncompressed TIFF with 16 bits, and the color space to sRGB. With ProPhoto RGB and similar color spaces, vivid colors that sRGB cannot show are lost.</p>
+<h3>Denoise a photo and return it</h3>
+<ol>
+<li>In Lightroom, choose a photo, and then choose ZaraZara under “Edit In”.</li>
+<li>In ZaraZara, press “Denoise”.</li>
+<li>Press “Overwrite original”.</li>
+<li>Return to Lightroom. In the cloud version, press “Finish” in Lightroom.</li>
+</ol>
+<p>ZaraZara overwrites the file that it received from Lightroom. The shooting info and the rating are kept.</p>
+<h3>Use the RAW-only methods</h3>
+<p>Lightroom sends a developed image, so the RAW-only methods do not work with it. To use them, follow these steps.</p>
+<ol>
+<li>Add the original RAW file directly to ZaraZara.</li>
+<li>Denoise it with “Pro RAW Denoise” or “Learned nonlocal”.</li>
+<li>Save it as DNG.</li>
+<li>Import the DNG into Lightroom.</li>
+</ol>
+<h2 id="s7">Free version and ZaraZara Pro</h2>
+<p>ZaraZara Pro is a subscription that adds the features below.</p>
+<table>
+<thead><tr><th>Feature</th><th>Free</th><th>ZaraZara Pro</th></tr></thead>
+<tbody>
+<tr><td>DRUNet, Pro RAW Denoise, Learned nonlocal</td><td>No</td><td>Yes</td></tr>
+<tr><td>Denoise several photos at once</td><td>No</td><td>Yes</td></tr>
+<tr><td>Save, share and overwrite the original</td><td>3 times a day in total</td><td>Unlimited</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Subscribe: in the list, press “More” and choose “ZaraZara Pro”. The price is shown there.</li>
+<li>Restore a purchase: press the button on the same screen.</li>
+<li>Cancel or change: press “More” and choose “Manage subscription”.</li>
+<li>See how many free saves are left: with a photo open, touch and hold “Save”.</li>
+</ul>
+<h2 id="s8">Troubleshooting</h2>
+<table>
+<thead><tr><th>Problem</th><th>Solution</th></tr></thead>
+<tbody>
+<tr><td>A photo you added is not in the list</td><td>Press “Filter” and choose “Clear filter”</td></tr>
+<tr><td>The result does not change after you change a setting</td><td>Press “Denoise” again</td></tr>
+<tr><td>A message says that a Bayer RAW file is needed</td><td>Choose a method that is not RAW-only. For compressed RAW files on iPhone or iPad, use the Mac</td></tr>
+<tr><td>The RAW-only methods are missing for a RAW photo</td><td>If a photo combines RAW and JPEG, the JPEG is loaded. Add a file that is only RAW</td></tr>
+<tr><td>DNG is missing from the formats</td><td>Check the photo and the method in the table under “Save as DNG”</td></tr>
+<tr><td>Photos cannot be saved on iPhone or iPad</td><td>Allow ZaraZara to add photos in the Settings app</td></tr>
+<tr><td>A message says that the file has layers that would be lost</td><td>Press “Save” to save to a new file</td></tr>
+<tr><td>Storage space is running low</td><td>Remove photos you no longer need from the list. The result of a 24-megapixel photo takes about 190 MB</td></tr>
+</tbody>
+</table>
+<h3>Contact</h3>
+<p>If this manual does not solve your problem, ask on <a href="https://discord.gg/PvpxUgbFrS">Discord</a>.</p>
+</body>
+</html>
