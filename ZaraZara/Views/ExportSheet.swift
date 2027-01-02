@@ -1,12 +1,9 @@
-import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Export options sheet: renders the denoised buffer to a file.
+/// Renders the denoised photo to a file and offers to share it.
 struct ExportSheet: View {
-  let buffer: PhotoBuffer
-  let format: ExportFormat
-  /// Serialized metadata of the original photo, inherited on export.
-  var propertiesPlist: Data?
+  let photo: PhotoExport
   @Environment(\.dismiss) private var dismiss
   @Environment(ProStore.self) private var pro
   @State private var fileURL: URL?
@@ -29,7 +26,7 @@ struct ExportSheet: View {
         }
       }
       .padding()
-      .navigationTitle("Export")
+      .navigationTitle("Share")
       #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
       #endif
@@ -46,15 +43,9 @@ struct ExportSheet: View {
 
   private func render() async {
     do {
-      let format = format
-      let data = try await Task.detached(priority: .userInitiated) {
-        switch format {
-        case .png: try PhotoCodec.encodePNG(buffer, propertiesPlist: propertiesPlist)
-        case .jpeg: try PhotoCodec.encodeJPEG(buffer, propertiesPlist: propertiesPlist)
-        }
-      }.value
+      let data = try await photo.encoded()
       let url = FileManager.default.temporaryDirectory
-        .appendingPathComponent("ZaraZara-\(UUID().uuidString).\(format.fileExtension)")
+        .appendingPathComponent("ZaraZara-\(UUID().uuidString).\(photo.format.fileExtension)")
       try data.write(to: url)
       fileURL = url
       pro.recordExport()
@@ -64,9 +55,45 @@ struct ExportSheet: View {
   }
 }
 
-enum ExportFormat {
+/// A denoised photo with all that is needed to write it to a file.
+struct PhotoExport: Identifiable, Sendable {
+  let id = UUID()
+  let buffer: PhotoBuffer
+  let format: ExportFormat
+  /// Serialized metadata of the original photo, inherited on export.
+  var propertiesPlist: Data?
+
+  @concurrent
+  func encoded() async throws -> Data {
+    switch format {
+    case .png: try PhotoCodec.encodePNG(buffer, propertiesPlist: propertiesPlist)
+    case .jpeg: try PhotoCodec.encodeJPEG(buffer, propertiesPlist: propertiesPlist)
+    }
+  }
+}
+
+/// The file format for saving and sharing.
+enum ExportFormat: String, CaseIterable, Identifiable, Sendable {
   case png
   case jpeg
+
+  static let storageKey = "exportFormat"
+
+  var id: Self { self }
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .png: "PNG (16-bit)"
+    case .jpeg: "JPEG (8-bit)"
+    }
+  }
+
+  var type: UTType {
+    switch self {
+    case .png: .png
+    case .jpeg: .jpeg
+    }
+  }
 
   var fileExtension: String {
     switch self {
