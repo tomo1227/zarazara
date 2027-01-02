@@ -5,6 +5,8 @@ struct TuningPanel: View {
   /// The noise sigma when it is first set manually.
   private static let initialSigma = 0.1
 
+  /// Whether to offer the algorithms for RAW files. `nil` asks the open photo.
+  var offersRAW: Bool?
   @Environment(PhotoLibrary.self) private var library
   @Environment(PhotoProcessor.self) private var processor
   @Environment(TuningModel.self) private var tuningModel
@@ -71,7 +73,7 @@ struct TuningPanel: View {
   /// Leaves out what the photo cannot use, except for the current choice.
   private var algorithms: [DenoiseAlgorithm] {
     DenoiseAlgorithm.allCases.filter {
-      !$0.needsRAW || processor.source?.isRAW != false || $0 == tuningModel.value.algorithm
+      !$0.needsRAW || offersRAW ?? (processor.source?.isRAW != false) || $0 == tuningModel.value.algorithm
     }
   }
 

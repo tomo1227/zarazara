@@ -3,6 +3,9 @@ import SwiftUI
 /// The top screen: nothing but the opened photos.
 struct PhotoGrid: View {
   @Environment(PhotoLibrary.self) private var library
+  /// The photos chosen in selection mode.
+  @Binding var selection: Set<LibraryPhoto.ID>
+  let isSelecting: Bool
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
   @AppStorage(GridOptionsMenu.showsNamesKey) private var showsNames = false
   @AppStorage(GridOptionsMenu.showsExifKey) private var showsExif = false
@@ -12,10 +15,11 @@ struct PhotoGrid: View {
   @State private var pinchStart: GridTileSize?
   /// Keeps the same photos on screen while their size changes.
   @State private var centeredID: LibraryPhoto.ID?
+  @State private var width: CGFloat = 0
+  @State private var drag: DragSelection?
   #if os(macOS)
     /// The photo marked with the arrow keys, once they are used.
     @State private var markedID: LibraryPhoto.ID?
-    @State private var width: CGFloat = 0
   #endif
 
   private var visiblePhotos: [LibraryPhoto] {
@@ -46,11 +50,6 @@ struct PhotoGrid: View {
               if let id { proxy.scrollTo(id) }
             }
         }
-        .onGeometryChange(for: CGFloat.self) { proxy in
-          proxy.size.width
-        } action: {
-          width = $0
-        }
         .onChange(of: library.selectedID) { _, id in
           // Coming back, the mark is on the photo that was shown last.
           if let id, markedID != nil { markedID = id }
@@ -68,8 +67,13 @@ struct PhotoGrid: View {
         spacing: Self.spacing
       ) {
         ForEach(visiblePhotos) { photo in
-          PhotoTile(photo: photo, showsName: showsNames, showsExif: showsExif)
-            .aspectRatio(1, contentMode: .fit)
+          PhotoTile(
+            photo: photo, showsName: showsNames, showsExif: showsExif,
+            isSelecting: isSelecting, isChecked: selection.contains(photo.id)
+          ) {
+            toggle(photo.id)
+          }
+          .aspectRatio(1, contentMode: .fit)
             #if os(macOS)
               .overlay {
                 Rectangle()
@@ -80,12 +84,36 @@ struct PhotoGrid: View {
         }
       }
       .scrollTargetLayout()
+      .onGeometryChange(for: CGFloat.self) { proxy in
+        proxy.size.width
+      } action: {
+        width = $0
+      }
+      #if os(iOS)
+        .gesture(
+          SidewaysDrag(isEnabled: isSelecting) {
+            dragSelect(from: $0, to: $1)
+          } onEnd: {
+            drag = nil
+          })
+      #else
+        // Before the photos, which would be toggled when the button is released.
+        .highPriorityGesture(
+          DragGesture(minimumDistance: 5)
+            .onChanged { dragSelect(from: $0.startLocation, to: $0.location) }
+            .onEnded { _ in drag = nil },
+          isEnabled: isSelecting)
+      #endif
     }
     .scrollPosition(id: $centeredID, anchor: .center)
-    // Before the photos, which would open when the fingers are lifted.
-    .highPriorityGesture(pinch)
     #if os(iOS)
+      // Before the photos, which would open when the fingers are lifted.
+      .highPriorityGesture(pinch)
       .gesture(TwoFingerTap { toggleInfo() })
+    #else
+      // A pinch on the trackpad presses nothing. With priority, it would hold
+      // back a drag of the mouse until the button is released.
+      .simultaneousGesture(pinch)
     #endif
   }
 
@@ -100,6 +128,30 @@ struct PhotoGrid: View {
       .onEnded { _ in pinchStart = nil }
   }
 
+  private var columnCount: Int {
+    tileSize.columnCount(width: width, spacing: Self.spacing)
+  }
+
+  private func dragSelect(from start: CGPoint, to location: CGPoint) {
+    let ids = visiblePhotos.map(\.id)
+    func index(at point: CGPoint) -> Int {
+      DragSelection.index(
+        at: point, width: width, columns: columnCount, spacing: Self.spacing, count: ids.count)
+    }
+    let drag = drag ?? DragSelection(from: index(at: start), in: ids, selection: selection)
+    self.drag = drag
+    let dragged = drag.selection(to: index(at: location), in: ids)
+    if dragged != selection { selection = dragged }
+  }
+
+  private func toggle(_ id: LibraryPhoto.ID) {
+    if selection.contains(id) {
+      selection.remove(id)
+    } else {
+      selection.insert(id)
+    }
+  }
+
   /// Hides what is written on the photos, or shows all of it.
   private func toggleInfo() {
     let isShown = showsNames || showsExif
@@ -108,10 +160,6 @@ struct PhotoGrid: View {
   }
 
   #if os(macOS)
-    private var columnCount: Int {
-      tileSize.columnCount(width: width, spacing: Self.spacing)
-    }
-
     private var keyActions: some View {
       Group {
         KeyAction(.leftArrow) { move(by: -1) }

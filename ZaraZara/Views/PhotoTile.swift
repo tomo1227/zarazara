@@ -6,10 +6,14 @@ struct PhotoTile: View {
   let photo: LibraryPhoto
   var showsName = false
   var showsExif = false
+  /// In selection mode a tap toggles the photo instead of opening it.
+  var isSelecting = false
+  var isChecked = false
+  var onToggle: () -> Void = {}
 
   var body: some View {
     Button {
-      library.select(photo.id)
+      if isSelecting { onToggle() } else { library.select(photo.id) }
     } label: {
       Color.secondary.opacity(0.2)
         .overlay {
@@ -24,6 +28,8 @@ struct PhotoTile: View {
         .overlay(alignment: showsName || showsExif ? .topTrailing : .bottomTrailing) {
           status.padding(4)
         }
+        .overlay { Color.white.opacity(isChecked ? 0.35 : 0) }
+        .overlay(alignment: .topLeading) { check }
         .clipped()
         .contentShape(Rectangle())
     }
@@ -36,6 +42,19 @@ struct PhotoTile: View {
     .help(photo.name)
     .accessibilityLabel(photo.name)
     .accessibilityValue(photo.isDenoised ? Text("Denoised photo") : Text(verbatim: ""))
+    .accessibilityAddTraits(isChecked ? .isSelected : [])
+  }
+
+  @ViewBuilder private var check: some View {
+    if isSelecting {
+      Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
+        .font(.title2)
+        .symbolRenderingMode(.palette)
+        .foregroundStyle(.white, Color.accentColor)
+        .shadow(color: .black.opacity(0.4), radius: 2)
+        .padding(8)
+        .accessibilityHidden(true)
+    }
   }
 
   @ViewBuilder private var caption: some View {
