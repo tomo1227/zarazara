@@ -203,7 +203,10 @@ final class PhotoLoaderTests: XCTestCase {
 
     let png = try PhotoCodec.encodePNG(loaded.buffer, propertiesPlist: loaded.metadataPlist)
     let jpeg = try PhotoCodec.encodeJPEG(loaded.buffer, propertiesPlist: loaded.metadataPlist)
-    for data in [png, jpeg] {
+    let tiff = try PhotoCodec.encodeTIFF(loaded.buffer, propertiesPlist: loaded.metadataPlist)
+    let heic = try PhotoCodec.encodeHEIC(loaded.buffer, propertiesPlist: loaded.metadataPlist)
+    let psd = try PhotoCodec.encodePSD(loaded.buffer, propertiesPlist: loaded.metadataPlist)
+    for data in [png, jpeg, tiff, heic, psd] {
       let properties = try XCTUnwrap(imageProperties(of: data))
       XCTAssertEqual(properties[kCGImagePropertyOrientation as String] as? Int, 1)
       let exif = try XCTUnwrap(
@@ -214,6 +217,55 @@ final class PhotoLoaderTests: XCTestCase {
         properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any])
       XCTAssertEqual(tiff[kCGImagePropertyTIFFOrientation as String] as? Int, 1)
     }
+  }
+
+  func testExportHasTheChosenBitDepthAndAlphaOnlyIfNeeded() async throws {
+    var buffer = PhotoBuffer(
+      width: 64, height: 64, pixels: [UInt16](repeating: .max, count: 64 * 64 * 4))
+    for format in ExportFormat.allCases where format != .dng {
+      for depth in format.bitDepths {
+        let data = try await PhotoExport(buffer: buffer, format: format, bitDepth: depth).encoded()
+        let properties = try XCTUnwrap(imageProperties(of: data))
+        let name = "\(format.title) \(depth)"
+        XCTAssertEqual(properties[kCGImagePropertyDepth as String] as? Int, depth, name)
+        XCTAssertNotEqual(properties[kCGImagePropertyHasAlpha as String] as? Bool, true, name)
+      }
+    }
+    for channel in 0..<4 { buffer.pixels[channel] = 0 }
+    let properties = try XCTUnwrap(imageProperties(of: PhotoCodec.encodePNG(buffer)))
+    XCTAssertEqual(properties[kCGImagePropertyHasAlpha as String] as? Bool, true)
+  }
+
+  func testEightBitExportKeepsTheColors() throws {
+    let color: [UInt16] = [10_000, 30_000, 50_000, .max]
+    let pixels = (0..<64 * 64).flatMap { _ in color }
+    let buffer = PhotoBuffer(width: 64, height: 64, pixels: pixels)
+    let files = [
+      try PhotoCodec.encodePNG(buffer, bitDepth: 8), try PhotoCodec.encodeTIFF(buffer, bitDepth: 8),
+      try PhotoCodec.encodePSD(buffer, bitDepth: 8), try PhotoCodec.encodeHEIC(buffer, bitDepth: 8),
+    ]
+    for (file, accuracy) in zip(files, [257, 257, 257, 1028]) {
+      let decoded = try PhotoCodec.decode(data: file)
+      for channel in 0..<4 {
+        XCTAssertEqual(
+          Int(decoded.pixels[channel]), Int(color[channel]), accuracy: accuracy)
+      }
+    }
+  }
+
+  func testBitDepthFollowsTheFormat() {
+    XCTAssertEqual(ExportFormat.allCases.map { $0.resolvedBitDepth(16) }, [16, 16, 16, 16, 10, 8])
+    XCTAssertEqual(ExportFormat.allCases.map { $0.resolvedBitDepth(10) }, [16, 16, 16, 16, 10, 8])
+    XCTAssertEqual(ExportFormat.allCases.map { $0.resolvedBitDepth(8) }, [16, 8, 8, 8, 8, 8])
+    XCTAssertEqual(ExportFormat.jpeg.title, "JPEG (.jpg)")
+  }
+
+  func testDNGIsOnlyOfferedWithSensorValues() {
+    XCTAssertTrue(ExportFormat.available(hasRAW: true).contains(.dng))
+    XCTAssertFalse(ExportFormat.available(hasRAW: false).contains(.dng))
+    XCTAssertEqual(ExportFormat.dng.resolved(hasRAW: false), .png)
+    XCTAssertEqual(ExportFormat.dng.resolved(hasRAW: true), .dng)
+    XCTAssertEqual(ExportFormat.tiff.resolved(hasRAW: false), .tiff)
   }
 
   func testEncodeWithoutPlistKeepsDefaultBehavior() throws {

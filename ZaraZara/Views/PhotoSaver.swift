@@ -98,7 +98,7 @@ final class PhotoSaver {
 
 /// A photo that is ready to be written to the file the user chooses.
 struct EncodedPhoto: FileDocument {
-  static let readableContentTypes: [UTType] = [.png, .jpeg]
+  static let readableContentTypes = ExportFormat.allCases.map(\.type)
 
   let data: Data
   let type: UTType
@@ -121,9 +121,12 @@ struct EncodedPhoto: FileDocument {
 /// Saves when pressed. Holding it down offers the settings for saving.
 struct SaveButton: View {
   let saver: PhotoSaver
+  /// Whether the result can be saved as a DNG file.
+  let hasRAW: Bool
   let onSave: () -> Void
   @Environment(ProStore.self) private var pro
   @AppStorage(ExportFormat.storageKey) private var format = ExportFormat.png
+  @AppStorage(ExportFormat.bitDepthKey) private var bitDepth = ExportFormat.defaultBitDepth
 
   var body: some View {
     if saver.isPreparing {
@@ -136,10 +139,23 @@ struct SaveButton: View {
   }
 
   private var menu: some View {
-    Menu {
-      Picker("Format", selection: $format) {
-        ForEach(ExportFormat.allCases) { format in
+    let shown = format.resolved(hasRAW: hasRAW)
+    return Menu {
+      Picker(
+        "Format",
+        selection: Binding(get: { shown }, set: { format = $0 })
+      ) {
+        ForEach(ExportFormat.available(hasRAW: hasRAW)) { format in
           Text(format.title).tag(format)
+        }
+      }
+      .pickerStyle(.inline)
+      Picker(
+        "Bit depth",
+        selection: Binding(get: { shown.resolvedBitDepth(bitDepth) }, set: { bitDepth = $0 })
+      ) {
+        ForEach(shown.bitDepths, id: \.self) { bits in
+          Text("\(bits)-bit").tag(bits)
         }
       }
       .pickerStyle(.inline)
@@ -155,7 +171,10 @@ struct SaveButton: View {
     } primaryAction: {
       onSave()
     }
-    #if os(macOS)
+    #if os(iOS)
+      // Stays open, to choose both the format and the bit depth.
+      .menuActionDismissBehavior(.disabled)
+    #else
       .help("Save to a file (hold to choose the format)")
     #endif
   }

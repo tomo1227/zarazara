@@ -120,6 +120,14 @@ final class PhotoProcessor {
     return DenoisedPhoto(buffer: result, tuning: resultTuning, seconds: elapsedSeconds)
   }
 
+  /// What a DNG file of the result is made from, if that is possible.
+  var rawResult: RawResult? {
+    guard result != nil, let resultTuning, let fileURL, source?.isRAW == true,
+      RawConverter.canExport(fileURL, algorithm: resultTuning.algorithm)
+    else { return nil }
+    return RawResult(file: fileURL, tuning: resultTuning)
+  }
+
   /// Loads a photo through ``PhotoLoader``, with its earlier result if there
   /// is one. The filename keeps RAW detection and the type hint working.
   func load(

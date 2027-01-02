@@ -579,6 +579,38 @@
         }
       }
     },
+    "%lld-bit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld-bit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldビット"
+          }
+        }
+      }
+    },
+    "Bit depth" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bit depth"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビット数"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "en" : {
@@ -786,22 +818,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ISO %@以上"
-          }
-        }
-      }
-    },
-    "JPEG (8-bit)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JPEG (8-bit)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "JPEG（8ビット）"
           }
         }
       }
@@ -1192,22 +1208,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写真のサイズ"
-          }
-        }
-      }
-    },
-    "PNG (16-bit)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PNG (16-bit)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PNG（16ビット）"
           }
         }
       }

@@ -30,6 +30,64 @@ extension Engine {
     return result
   }
 
+  /// A denoised copy of a RAW file as a DNG file, which other apps develop.
+  static func denoisedDNG(fileAt url: URL, settings: Tuning) throws -> Data {
+    var data = try Data(contentsOf: url)
+    if !RawConverter.isDNG(url) { data = try RawConverter.dng(from: data) }
+    let mosaic = try RawMosaic(data: data)
+    let original = mosaic.values(in: data)
+    var values = original
+    try denoise(&values, of: mosaic, settings: settings)
+    mix(original, into: &values, of: mosaic, settings: settings)
+    mosaic.replace(values, in: &data)
+    return data
+  }
+
+  /// Applies the strengths to the sensor values, one 2x2 block at a time. Only
+  /// close to what the app shows, which mixes the developed photos.
+  static func mix(
+    _ original: [UInt16], into values: inout [UInt16], of mosaic: RawMosaic, settings: Tuning
+  ) {
+    let luminance = Float(settings.luminanceStrength)
+    let chroma = Float(settings.chromaStrength)
+    let (width, height) = (mosaic.width, mosaic.height)
+    let (redX, redY) = mosaic.red
+    let neutral = mosaic.neutral
+    values.withUnsafeMutableBufferPointer { output in
+      nonisolated(unsafe) let output = output
+      original.withUnsafeBufferPointer { input in
+        nonisolated(unsafe) let input = input
+        // An odd last column or row stays fully denoised.
+        DispatchQueue.concurrentPerform(iterations: height / 2) { block in
+          let top = block * 2
+          for left in stride(from: 0, to: width - 1, by: 2) {
+            let red = (top + redY) * width + left + redX
+            let blue = (top + 1 - redY) * width + left + 1 - redX
+            let greens = (
+              (top + redY) * width + left + 1 - redX, (top + 1 - redY) * width + left + redX
+            )
+            func change(_ index: Int) -> Float { Float(output[index]) - Float(input[index]) }
+            let luma =
+              change(red) / neutral.x * 0.299
+              + (change(greens.0) + change(greens.1)) / 2 * 0.587
+              + change(blue) / neutral.z * 0.114
+            func apply(_ index: Int, _ gray: Float) {
+              let brightness = luma * gray
+              let mixed =
+                Float(input[index]) + brightness * luminance
+                + (change(index) - brightness) * chroma
+              output[index] = UInt16(min(max(mixed.rounded(), 0), 65535))
+            }
+            apply(red, neutral.x)
+            apply(greens.0, 1)
+            apply(greens.1, 1)
+            apply(blue, neutral.z)
+          }
+        }
+      }
+    }
+  }
+
   static func denoise(
     _ values: inout [UInt16], of mosaic: RawMosaic, settings: Tuning,
     progress: (@Sendable (Double) -> Void)? = nil

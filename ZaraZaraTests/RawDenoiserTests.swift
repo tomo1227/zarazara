@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 
 @testable import ZaraZara
@@ -23,6 +24,37 @@ final class RawDenoiserTests: XCTestCase {
       mosaic.replace(values, in: &changed)
       XCTAssertEqual(changed, original)
     }
+  }
+
+  func testStrengthsMixTheSensorValues() throws {
+    let original = [UInt16](repeating: 1000, count: 24)
+    let denoised = (0..<24).map { UInt16(900 + $0 * 10) }
+    let mosaic = try RawMosaic(data: makeRAW(width: 6, height: 4, values: original))
+    func mixed(_ luminance: Double, _ chroma: Double) -> [UInt16] {
+      var values = denoised
+      let settings = Tuning(
+        algorithm: .yond, luminanceStrength: luminance, chromaStrength: chroma)
+      Engine.mix(original, into: &values, of: mosaic, settings: settings)
+      return values
+    }
+    XCTAssertEqual(mixed(0, 0), original)
+    XCTAssertEqual(mixed(1, 1), denoised)
+    // Without color changes, all values of a block change by the same amount.
+    let gray = mixed(1, 0)
+    XCTAssertEqual(Set([gray[0], gray[1], gray[6], gray[7]]).count, 1)
+    XCTAssertNotEqual(gray[0], 1000)
+  }
+
+  func testReplacingClearsTheChecksum() throws {
+    let values = [UInt16](repeating: 600, count: 24)
+    let checksum = Data(repeating: 0xAB, count: 16)
+    var data = makeRAW(
+      width: 6, height: 4, values: values, checksum: [UInt32](repeating: 0xAB, count: 16))
+    XCTAssertNotNil(data.range(of: checksum))
+    let count = data.count
+    try RawMosaic(data: data).replace(values, in: &data)
+    XCTAssertNil(data.range(of: checksum))
+    XCTAssertEqual(data.count, count)
   }
 
   func testPatternStartsAtTheActiveArea() throws {
@@ -132,6 +164,51 @@ final class RawDenoiserTests: XCTestCase {
   }
 
   #if os(macOS)
+    /// Saves through the path of the app, and opens the file again.
+    @MainActor
+    func testResultIsExportedAsDNG() async throws {
+      try XCTSkipUnless(DenoisingNetwork.isSupported, "MPSGraph needs a real GPU")
+      let url = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(path: "../testdata/ALP00690.ARW").standardizedFileURL
+      try XCTSkipUnless(FileManager.default.isReadableFile(atPath: url.path), "No sample photo")
+      let processor = PhotoProcessor()
+      processor.load(fileAt: url)
+      await processor.waitUntilSettled()
+      XCTAssertNil(processor.rawResult)
+      processor.process(with: Tuning(algorithm: .yond))
+      await processor.waitUntilSettled()
+      let original = try XCTUnwrap(processor.original)
+      let result = try XCTUnwrap(processor.result)
+      let raw = try XCTUnwrap(processor.rawResult)
+
+      let data = try await PhotoExport(buffer: result, format: .dng, bitDepth: 16, raw: raw)
+        .encoded()
+      XCTAssertLessThan(data.count, 55_000_000)
+      let opened = try PhotoLoader.load(data: data, filename: "a.dng")
+      XCTAssertEqual(opened.buffer.width, original.width, accuracy: 32)
+      XCTAssertEqual(opened.buffer.height, original.height, accuracy: 32)
+      XCTAssertLessThan(
+        grain(opened.buffer, x: 4500, y: 1000), grain(original, x: 4500, y: 1000) * 0.6)
+      XCTAssertEqual(
+        mean(opened.buffer, x: 4000, y: 3300) / mean(result, x: 4000, y: 3300), 1, accuracy: 0.15)
+      XCTAssertEqual(opened.exif?.iso, 102_400)
+      let source = try XCTUnwrap(
+        CGImageSourceCreateWithData(
+          data as CFData, [kCGImageSourceTypeIdentifierHint: "com.adobe.raw-image"] as CFDictionary)
+      )
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
+      let exif = properties?[kCGImagePropertyExifDictionary as String] as? [String: Any]
+      let before = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+      let beforeExif =
+        (CGImageSourceCopyPropertiesAtIndex(before, 0, nil) as? [String: Any])?[
+          kCGImagePropertyExifDictionary as String] as? [String: Any]
+      let date = kCGImagePropertyExifDateTimeOriginal as String
+      XCTAssertNotNil(exif?[date])
+      XCTAssertEqual(exif?[date] as? String, beforeExif?[date] as? String)
+      let lens = kCGImagePropertyExifLensModel as String
+      XCTAssertEqual(exif?[lens] as? String, beforeExif?[lens] as? String)
+    }
+
     func testOnlyCR3IsConverted() {
       func isNeeded(_ name: String, _ algorithm: DenoiseAlgorithm) -> Bool {
         RawConverter.isNeeded(for: URL(filePath: "/tmp/\(name)"), algorithm: algorithm)
@@ -209,6 +286,7 @@ private struct Gaussian {
 private func makeRAW(
   width: Int, height: Int, values: some Collection<UInt16>, pattern: [UInt8] = [0, 1, 1, 2],
   black: [UInt16] = [512, 513, 514, 515], activeArea: [UInt32]? = nil, compression: UInt32 = 1,
+  checksum: [UInt32]? = nil,
   bigEndian: Bool = false
 ) -> Data {
   func bytes(_ value: UInt32, _ size: Int) -> [UInt8] {
@@ -227,6 +305,7 @@ private func makeRAW(
     (50713, 3, 2, [2, 2]), (50714, 3, 2, black.map { UInt32($0) }), (50717, 4, 4, [16383]),
   ]
   if let activeArea { tags.append((50829, 4, 4, activeArea)) }
+  if let checksum { tags.append((51111, 1, 1, checksum)) }
   let directory = 8 + pixels.count
   var extra = [UInt8]()
   var entries = bytes(UInt32(tags.count), 2)

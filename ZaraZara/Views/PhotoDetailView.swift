@@ -7,6 +7,7 @@ struct PhotoDetailView: View {
   @Environment(TuningModel.self) private var tuning
   @Environment(ProStore.self) private var pro
   @AppStorage(ExportFormat.storageKey) private var format = ExportFormat.png
+  @AppStorage(ExportFormat.bitDepthKey) private var bitDepth = ExportFormat.defaultBitDepth
   @State private var saver = PhotoSaver()
   @State private var sharer = PhotoSharer()
   @State private var comparison = ComparisonState()
@@ -55,7 +56,7 @@ struct PhotoDetailView: View {
         processor.process(with: tuning.value)
       }
       .disabled(!library.canProcess)
-      SaveButton(saver: saver, onSave: save)
+      SaveButton(saver: saver, hasRAW: processor.rawResult != nil, onSave: save)
         .disabled(processor.result == nil || saver.phase == .saving)
       ShareButton(isPreparing: sharer.isPreparing, onShare: share)
         .disabled(processor.result == nil || sharer.isPreparing)
@@ -64,7 +65,11 @@ struct PhotoDetailView: View {
 
   private var denoisedPhoto: PhotoExport? {
     processor.result.map {
-      PhotoExport(buffer: $0, format: format, propertiesPlist: processor.source?.metadataPlist)
+      let raw = processor.rawResult
+      let format = format.resolved(hasRAW: raw != nil)
+      return PhotoExport(
+        buffer: $0, format: format, bitDepth: format.resolvedBitDepth(bitDepth),
+        propertiesPlist: processor.source?.metadataPlist, raw: raw)
     }
   }
 
