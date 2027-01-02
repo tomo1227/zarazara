@@ -32,6 +32,9 @@ extension Engine {
 
   /// A denoised copy of a RAW file as a DNG file, which other apps develop.
   static func denoisedDNG(fileAt url: URL, settings: Tuning) throws -> Data {
+    guard settings.algorithm.needsRAW else {
+      return try denoisedLinearDNG(fileAt: url, settings: settings)
+    }
     var data = try Data(contentsOf: url)
     if !RawConverter.isDNG(url) || (try? RawMosaic(data: data)) == nil {
       data = try RawConverter.dng(from: data)
@@ -42,6 +45,22 @@ extension Engine {
     try denoise(&values, of: mosaic, settings: settings)
     mix(original, into: &values, of: mosaic, settings: settings)
     mosaic.replace(values, in: &data)
+    return data
+  }
+
+  /// The same for files without a Bayer pattern. The algorithms for developed
+  /// photos run on the linear colors of the sensor, so the result is only
+  /// close to what the app shows.
+  private static func denoisedLinearDNG(fileAt url: URL, settings: Tuning) throws -> Data {
+    // Not mapped, as the values are replaced in place.
+    var data = try Data(contentsOf: url)
+    if (try? LinearRaw(data: data)) == nil { data = try RawConverter.dng(from: data) }
+    let photo = try LinearRaw(data: data)
+    var values = photo.values(in: data)
+    try photo.denoise(&values) {
+      try removeNoise(from: $0, settings: settings, rawFile: nil, rawDecoder: nil, progress: nil)
+    }
+    photo.replace(values, in: &data)
     return data
   }
 

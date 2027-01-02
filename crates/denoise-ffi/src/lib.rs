@@ -246,14 +246,36 @@ pub unsafe extern "C" fn zarazara_denoise_bayer16(
     result.unwrap_or(3)
 }
 
-/// Converts a RAW file with a Bayer pattern to an uncompressed DNG file. On
+#[cfg(target_os = "macos")]
+use denoise_raw as raw;
+#[cfg(not(target_os = "macos"))]
+mod raw {
+    pub use denoise_dng::{is_linear as becomes_linear, uncompressed as to_dng};
+}
+
+/// Whether [`zarazara_convert_to_dng`] makes a linear DNG file of a RAW file.
+///
+/// # Safety
+/// `raw` must be readable for `raw_size` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zarazara_becomes_linear_dng(raw: *const u8, raw_size: usize) -> bool {
+    if raw.is_null() || raw_size == 0 || raw_size > isize::MAX as usize {
+        return false;
+    }
+    // The caller guarantees a readable buffer.
+    let raw = unsafe { std::slice::from_raw_parts(raw, raw_size) };
+    std::panic::catch_unwind(|| raw::becomes_linear(raw)).unwrap_or(false)
+}
+
+/// Converts a RAW file to an uncompressed DNG file: a linear one for X-Trans
+/// and linear DNG files, and otherwise one with the Bayer pattern. Without
+/// LibRaw only linear DNG files are supported. On
 /// success `dng` and `dng_size` receive a buffer to release with
 /// [`zarazara_free_dng`].
 ///
 /// # Safety
 /// `raw` must be readable for `raw_size` bytes, and `dng` and `dng_size` must
 /// be aligned and writable.
-#[cfg(target_os = "macos")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn zarazara_convert_to_dng(
     raw: *const u8,
@@ -272,7 +294,7 @@ pub unsafe extern "C" fn zarazara_convert_to_dng(
         }
         // The caller guarantees a readable buffer.
         let raw = unsafe { std::slice::from_raw_parts(raw, raw_size) };
-        let Ok(file) = denoise_raw::to_dng(raw) else {
+        let Ok(file) = raw::to_dng(raw) else {
             return 2;
         };
         let file = Box::leak(file.into_boxed_slice());
@@ -289,7 +311,6 @@ pub unsafe extern "C" fn zarazara_convert_to_dng(
 ///
 /// # Safety
 /// The arguments must come from one successful call, and be passed only once.
-#[cfg(target_os = "macos")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn zarazara_free_dng(dng: *mut u8, dng_size: usize) {
     if !dng.is_null() {

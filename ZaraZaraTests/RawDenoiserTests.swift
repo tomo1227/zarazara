@@ -163,6 +163,135 @@ final class RawDenoiserTests: XCTestCase {
     }
   }
 
+  // MARK: - Linear files
+
+  func testLinearFilesAreDenoisedWithoutChangingTheBrightness() throws {
+    let (width, height) = (300, 200)
+    let levels: [Double] = [0, 150, 3000, 20_000]
+    func clean(_ index: Int) -> Double {
+      let pixel = index / 3
+      return levels[pixel % width * levels.count / width] * [0.5, 1, 0.7][index % 3]
+    }
+    var random = Gaussian()
+    let noisy = (0..<width * height * 3).map { index in
+      let noise = random.next() * (clean(index) * 20 + 10_000).squareRoot()
+      return UInt16(clamping: Int((4000 + clean(index) + noise).rounded()))
+    }
+    let file = makeRAW(
+      width: width, height: height, values: noisy, black: [4000, 4000, 4000], isLinear: true)
+    XCTAssertTrue(RawConverter.becomesLinear(file))
+    XCTAssertThrowsError(try RawMosaic(data: file))
+    let url = URL.temporaryDirectory.appending(component: "\(UUID().uuidString).dng")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try file.write(to: url)
+    func error(_ values: [UInt16]) -> Double {
+      let squares = values.indices.reduce(0.0) {
+        $0 + pow(Double(values[$1]) - 4000 - clean($1), 2)
+      }
+      return (squares / Double(values.count)).squareRoot()
+    }
+    for algorithm in [DenoiseAlgorithm.bm3d, .wavelet, .nonLocalMeans] {
+      let name = algorithm.rawValue
+      XCTAssertTrue(RawConverter.canExport(url, isLinear: true, algorithm: algorithm))
+      XCTAssertFalse(RawConverter.canExport(url, isLinear: false, algorithm: algorithm))
+      let data = try Engine.denoisedDNG(
+        fileAt: url,
+        settings: Tuning(algorithm: algorithm, luminanceStrength: 1, chromaStrength: 1))
+      XCTAssertEqual(data.count, file.count, name)
+      let values = try LinearRaw(data: data).values(in: data)
+      XCTAssertLessThan(error(values), error(noisy) * 0.6, name)
+      // In the darkest quarter, where cutting off the noise would show.
+      var difference = 0.0
+      var count = 0.0
+      for index in values.indices where clean(index) == 0 {
+        difference += Double(values[index]) - Double(noisy[index])
+        count += 1
+      }
+      XCTAssertEqual(difference / count, 0, accuracy: 15, name)
+    }
+  }
+
+  func testNoStrengthKeepsTheLinearValues() throws {
+    let values = (0..<64 * 64 * 3).map { UInt16($0 * 5) }
+    let file = makeRAW(
+      width: 64, height: 64, values: values, black: [0, 0, 0], isLinear: true, bigEndian: true)
+    let photo = try LinearRaw(data: file)
+    var changed = photo.values(in: file)
+    XCTAssertEqual(changed, values)
+    try photo.denoise(&changed) { $0 }
+    for (before, after) in zip(values, changed) {
+      XCTAssertEqual(Int(before), Int(after), accuracy: 2)
+    }
+  }
+
+  /// Only the export, without developing the photo. Uses the same file as the
+  /// next test.
+  func testLinearFixtureIsDenoised() throws {
+    guard let path = ProcessInfo.processInfo.environment["ZARAZARA_LINEAR_RAW_FIXTURE"] else {
+      throw XCTSkip("No sample photo")
+    }
+    let url = URL(filePath: path)
+    let original = try Data(contentsOf: url, options: .mappedIfSafe)
+    XCTAssertTrue(RawConverter.becomesLinear(original))
+    let data = try Engine.denoisedDNG(fileAt: url, settings: Tuning(algorithm: .wavelet))
+    if let output = ProcessInfo.processInfo.environment["ZARAZARA_LINEAR_DNG_OUTPUT"] {
+      try data.write(to: URL(filePath: output))
+    }
+    let converted = try RawConverter.dng(from: original)
+    let photo = try LinearRaw(data: data)
+    // Some rows in the middle are enough.
+    let start = photo.width * 3 * (photo.height / 2)
+    let rows = start..<start + photo.width * 3 * 200
+    let before = photo.values(in: converted)[rows]
+    let after = photo.values(in: data)[rows]
+    func mean(_ values: ArraySlice<UInt16>) -> Double {
+      values.reduce(0) { $0 + Double($1) } / Double(values.count)
+    }
+    XCTAssertEqual(mean(after) / mean(before), 1, accuracy: 0.01)
+    func grain(_ values: ArraySlice<UInt16>) -> Double {
+      zip(values, values.dropFirst(3)).reduce(0) { $0 + abs(Double($1.0) - Double($1.1)) }
+    }
+    XCTAssertLessThan(grain(after), grain(before))
+  }
+
+  /// Set `TEST_RUNNER_ZARAZARA_LINEAR_RAW_FIXTURE` to an Apple ProRAW file
+  /// or, on macOS, a noisy X-Trans file.
+  @MainActor
+  func testResultIsExportedAsLinearDNG() async throws {
+    guard let path = ProcessInfo.processInfo.environment["ZARAZARA_LINEAR_RAW_FIXTURE"] else {
+      throw XCTSkip("No sample photo")
+    }
+    let url = URL(filePath: path)
+    let processor = PhotoProcessor()
+    processor.load(fileAt: url)
+    await processor.waitUntilSettled()
+    let original = try XCTUnwrap(processor.original, "\(processor.phase)")
+    // The networks for mosaics still reject the file.
+    processor.process(with: Tuning(algorithm: .yond))
+    await processor.waitUntilSettled()
+    XCTAssertNil(processor.rawResult)
+
+    processor.process(with: Tuning(algorithm: .wavelet))
+    await processor.waitUntilSettled()
+    let result = try XCTUnwrap(processor.result)
+    let raw = try XCTUnwrap(processor.rawResult)
+    let data = try await PhotoExport(buffer: result, format: .dng, bitDepth: 16, raw: raw)
+      .encoded()
+    // The version that gets an image, which is not always the newest.
+    let decoder = processor.source?.rawDecoder
+    let opened = try PhotoLoader.load(data: data, filename: "a.dng", rawDecoder: decoder)
+    XCTAssertEqual(opened.buffer.width, original.width)
+    XCTAssertEqual(opened.buffer.height, original.height)
+    XCTAssertEqual(opened.exif?.iso, processor.source?.exif?.iso)
+    let noisy = try PhotoLoader.load(
+      data: RawConverter.dng(from: Data(contentsOf: url)), filename: "a.dng", rawDecoder: decoder
+    ).buffer
+    let (x, y) = (original.width / 2, original.height / 2)
+    XCTAssertLessThan(grain(opened.buffer, x: x, y: y), grain(noisy, x: x, y: y))
+    XCTAssertEqual(
+      mean(opened.buffer, x: x, y: y) / mean(noisy, x: x, y: y), 1, accuracy: 0.03)
+  }
+
   #if os(macOS)
     /// Saves through the path of the app, and opens the file again.
     @MainActor
@@ -290,7 +419,7 @@ private struct Gaussian {
 private func makeRAW(
   width: Int, height: Int, values: some Collection<UInt16>, pattern: [UInt8] = [0, 1, 1, 2],
   black: [UInt16] = [512, 513, 514, 515], activeArea: [UInt32]? = nil, compression: UInt32 = 1,
-  checksum: [UInt32]? = nil,
+  checksum: [UInt32]? = nil, isLinear: Bool = false,
   bigEndian: Bool = false
 ) -> Data {
   func bytes(_ value: UInt32, _ size: Int) -> [UInt8] {
@@ -301,13 +430,17 @@ private func makeRAW(
   let split = min(width * 2, pixels.count)
   // Tag, type, size of the type and values.
   var tags: [(tag: UInt32, type: UInt32, size: Int, values: [UInt32])] = [
-    (256, 4, 4, [UInt32(width)]), (257, 4, 4, [UInt32(height)]), (258, 3, 2, [14]),
-    (259, 3, 2, [compression]), (262, 3, 2, [32803]),
-    (273, 4, 4, [8, UInt32(8 + split)]), (277, 3, 2, [1]),
+    (256, 4, 4, [UInt32(width)]), (257, 4, 4, [UInt32(height)]),
+    (258, 3, 2, isLinear ? [16, 16, 16] : [14]),
+    (259, 3, 2, [compression]), (262, 3, 2, [isLinear ? 34892 : 32803]),
+    (273, 4, 4, [8, UInt32(8 + split)]), (277, 3, 2, [isLinear ? 3 : 1]),
     (279, 4, 4, [UInt32(split), UInt32(pixels.count - split)]),
-    (33421, 3, 2, [2, 2]), (33422, 1, 1, pattern.map { UInt32($0) }),
-    (50713, 3, 2, [2, 2]), (50714, 3, 2, black.map { UInt32($0) }), (50717, 4, 4, [16383]),
+    (50713, 3, 2, isLinear ? [1, 1] : [2, 2]), (50714, 3, 2, black.map { UInt32($0) }),
+    (50717, 4, 4, [isLinear ? 65535 : 16383]),
   ]
+  if !isLinear {
+    tags += [(33421, 3, 2, [2, 2]), (33422, 1, 1, pattern.map { UInt32($0) })]
+  }
   if let activeArea { tags.append((50829, 4, 4, activeArea)) }
   if let checksum { tags.append((51111, 1, 1, checksum)) }
   let directory = 8 + pixels.count

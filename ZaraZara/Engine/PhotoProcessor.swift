@@ -11,6 +11,7 @@ private actor PhotoDecoder {
     let result: DenoisedPhoto?
     let resultImage: CGImage?
     let convertedImage: CGImage?
+    let becomesLinear: Bool
   }
 
   static let shared = PhotoDecoder()
@@ -30,9 +31,14 @@ private actor PhotoDecoder {
         $0.source.buffer.displayImage
       }
     }
+    let becomesLinear =
+      source.isRAW
+      && (try? Data(contentsOf: url, options: .mappedIfSafe)).map(RawConverter.becomesLinear)
+        == true
     return Loaded(
       source: source, image: source.buffer.displayImage, result: result,
-      resultImage: result?.buffer.displayImage, convertedImage: convertedImage)
+      resultImage: result?.buffer.displayImage, convertedImage: convertedImage,
+      becomesLinear: becomesLinear)
   }
 }
 
@@ -73,6 +79,8 @@ final class PhotoProcessor {
   private var task: Task<Void, Never>?
   private var previewTask: Task<Void, Never>?
   private var fileURL: URL?
+  /// Whether a DNG file of the result would have all colors in every pixel.
+  private var becomesLinear = false
   /// Called when a denoise run ends with a result or an error.
   @ObservationIgnored var onFinish: (() -> Void)?
   /// Identifies ``result`` until it is on disk.
@@ -123,7 +131,8 @@ final class PhotoProcessor {
   /// What a DNG file of the result is made from, if that is possible.
   var rawResult: RawResult? {
     guard result != nil, let resultTuning, let fileURL, source?.isRAW == true,
-      RawConverter.canExport(fileURL, algorithm: resultTuning.algorithm)
+      RawConverter.canExport(
+        fileURL, isLinear: becomesLinear, algorithm: resultTuning.algorithm)
     else { return nil }
     return RawResult(file: fileURL, tuning: resultTuning)
   }
@@ -147,6 +156,7 @@ final class PhotoProcessor {
         let loaded = try await PhotoDecoder.shared.load(fileAt: url, savedResult: savedResult)
         guard !Task.isCancelled else { return }
         source = loaded.source
+        becomesLinear = loaded.becomesLinear
         original = loaded.source.buffer
         originalImage = loaded.image
         previewImage = nil
@@ -259,6 +269,7 @@ final class PhotoProcessor {
   func reset() {
     cancel()
     fileURL = nil
+    becomesLinear = false
     source = nil
     original = nil
     originalImage = nil

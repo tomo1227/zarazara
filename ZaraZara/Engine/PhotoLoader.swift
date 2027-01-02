@@ -183,7 +183,8 @@ enum PhotoLoader {
     let preferred = preferredDecoder(of: filter)
     guard version9.contains(preferred) else { return preferred }
     filter.decoderVersion = preferred
-    if await downloadResources(for: filter) { return preferred }
+    // The simulator lists version 9 for Apple ProRAW but gets no image from it.
+    if await downloadResources(for: filter), filter.outputImage != nil { return preferred }
     try Task.checkCancellation()
     return filter.supportedDecoderVersions.last { !version9.contains($0) } ?? preferred
   }
