@@ -22,6 +22,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # A simulator is so slow after its first boot that tests time out and
+      # StoreKit has no products yet. It settles while the app is built.
+      - name: Boot simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -er '
+            [.devices | to_entries[]
+              | select(.key | contains("SimRuntime.iOS-"))
+              | (.key | split("iOS-")[1] | split("-") | map(tonumber)) as $version
+              | .value[] | select(.name == "iPhone 18 Pro Max")
+              | {$version, udid}]
+            | max_by(.version).udid')
+          xcrun simctl boot "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+
       - name: Lint
         run: make lint
 
@@ -42,4 +56,6 @@ jobs:
         run: make build
 
       - name: Test
-        run: make test
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR_UDID"
+          make test TEST_DESTINATION="platform=iOS Simulator,id=$SIMULATOR_UDID"
