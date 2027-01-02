@@ -2298,6 +2298,86 @@
           }
         }
       }
+    },
+    "Overwrite original" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overwrite original"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のファイルに上書き"
+          }
+        }
+      }
+    },
+    "Overwrite the opened file, to return the result to the app it came from" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overwrite the opened file, to return the result to the app it came from"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いたファイルに上書きして、元のアプリに結果を戻します"
+          }
+        }
+      }
+    },
+    "The file has layers that would be lost. Save to a new file instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file has layers that would be lost. Save to a new file instead."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーが失われるため、このファイルには上書きできません。別のファイルに保存してください。"
+          }
+        }
+      }
+    },
+    "The original file was overwritten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original file was overwritten."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のファイルに上書きしました"
+          }
+        }
+      }
+    },
+    "Return to the app it came from. In Lightroom, choose Finish to add the result." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to the app it came from. In Lightroom, choose Finish to add the result."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元のアプリに戻ってください。Lightroomでは「完了」を押すと、結果が追加されます。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

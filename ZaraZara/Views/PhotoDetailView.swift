@@ -56,6 +56,16 @@ struct PhotoDetailView: View {
         processor.process(with: tuning.value)
       }
       .disabled(!library.canProcess)
+      #if os(macOS)
+        if let origin = library.selected?.stored.origin {
+          Button("Overwrite original", systemImage: "square.and.arrow.down.on.square") {
+            guard let result = processor.result else { return }
+            saver.overwrite(origin, with: result, countingIn: pro)
+          }
+          .help("Overwrite the opened file, to return the result to the app it came from")
+          .disabled(processor.result == nil || saver.phase == .saving)
+        }
+      #endif
       SaveButton(saver: saver, hasRAW: processor.rawResult != nil, onSave: save)
         .disabled(processor.result == nil || saver.phase == .saving)
       ShareButton(isPreparing: sharer.isPreparing, onShare: share)

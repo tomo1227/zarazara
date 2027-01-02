@@ -128,6 +128,28 @@ enum PhotoCodec {
     return context?.makeImage()
   }
 
+  /// Encodes with all metadata of another file, which includes the XMP fields
+  /// that properties leave out.
+  static func encode(
+    _ buffer: PhotoBuffer, type: UTType, bitDepth: Int, metadata: CGImageMetadata?
+  ) throws -> Data {
+    let image = try exportImage(buffer, bitDepth: bitDepth)
+    let copy = metadata.flatMap(CGImageMetadataCreateMutableCopy)
+    if let copy {
+      CGImageMetadataSetValueWithPath(copy, nil, "tiff:Orientation" as CFString, "1" as CFString)
+      // These describe the old pixels.
+      for path in ["tiff:Compression", "exif:ColorSpace", "photoshop:ICCProfile"] {
+        CGImageMetadataRemoveTagWithPath(copy, nil, path as CFString)
+      }
+    }
+    return try write(type: type) { destination in
+      let options =
+        type == .tiff
+        ? [kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 1]] : [:]
+      CGImageDestinationAddImageAndMetadata(destination, image, copy, options as CFDictionary)
+    }
+  }
+
   private static func encode(
     _ buffer: PhotoBuffer,
     type: UTType,
@@ -135,13 +157,6 @@ enum PhotoCodec {
     propertiesPlist: Data?
   ) throws -> Data {
     let image = try exportImage(buffer, bitDepth: bitDepth)
-    let data = NSMutableData()
-    guard
-      let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
-    else {
-      throw EngineError.processing(
-        String(localized: "The export destination could not be created."))
-    }
     var properties = exportProperties(from: propertiesPlist)
     if type == .tiff {
       // The original may name a compression that does not suit the pixels.
@@ -150,7 +165,22 @@ enum PhotoCodec {
       properties = properties ?? [:]
       properties?[kCGImagePropertyTIFFDictionary as String] = tiff
     }
-    CGImageDestinationAddImage(destination, image, properties as CFDictionary?)
+    return try write(type: type) {
+      CGImageDestinationAddImage($0, image, properties as CFDictionary?)
+    }
+  }
+
+  private static func write(
+    type: UTType, adding addImage: (CGImageDestination) -> Void
+  ) throws -> Data {
+    let data = NSMutableData()
+    guard
+      let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+    else {
+      throw EngineError.processing(
+        String(localized: "The export destination could not be created."))
+    }
+    addImage(destination)
     guard CGImageDestinationFinalize(destination) else {
       throw EngineError.processing(String(localized: "The photo could not be written."))
     }
