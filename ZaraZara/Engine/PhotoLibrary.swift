@@ -14,6 +14,8 @@ final class LibraryPhoto: Identifiable {
   fileprivate(set) var exif: PhotoExif?
   fileprivate var hasSavedResult = false
   fileprivate var saving: Task<Void, Never>?
+  /// The result that ``saving`` writes.
+  fileprivate var savingID: UUID?
 
   var name: String { stored.url.lastPathComponent }
   var isDenoised: Bool { processor.result != nil || hasSavedResult }
@@ -89,8 +91,9 @@ final class PhotoLibrary {
   func restore() async {
     guard !hasRestored else { return }
     hasRestored = true
-    store.removeAllResults()
     let restored = store.load().map { LibraryPhoto(stored: $0) }
+    let denoisedIDs = store.restoreResults()
+    for photo in restored { photo.hasSavedResult = denoisedIDs.contains(photo.id) }
     photos = restored + photos
     restored.forEach(observeFinish)
     // Much faster than the thumbnails, and the filter needs all of them.
@@ -204,7 +207,9 @@ final class PhotoLibrary {
     // An earlier result stays saved when denoising again fails.
     var hasFailed = false
     if case .failed = processor.phase { hasFailed = true }
-    let isSaved = photo.id == selectedID ? processor.result != nil : photo.hasSavedResult
+    let isSaved =
+      photo.id == selectedID
+      ? processor.result != nil : photo.hasSavedResult && processor.unsavedResultID == nil
     // Kept photos would add up to more memory than there is.
     if photo.id != selectedID { processor.reset() }
     return isRemoved || (isSaved && !hasFailed)
@@ -222,33 +227,49 @@ final class PhotoLibrary {
     photo.processor.load(fileAt: photo.stored.url) { store.loadResult(for: id) }
   }
 
-  /// Frees a photo that left the screen, after saving a new result.
+  /// Frees a photo that left the screen, once its result is saved.
   private func unload(_ photo: LibraryPhoto) {
-    let processor = photo.processor
-    guard !processor.isProcessing else { return }
-    guard processor.hasUnsavedResult, let result = processor.denoised else {
-      processor.reset()
-      return
+    guard !photo.processor.isProcessing else { return }
+    if photo.processor.unsavedResultID == nil {
+      photo.processor.reset()
+    } else {
+      save(photo)
     }
+  }
+
+  /// Writes a new result to disk, and frees the photo if it is not on screen.
+  private func save(_ photo: LibraryPhoto) {
+    let processor = photo.processor
+    guard let resultID = processor.unsavedResultID, resultID != photo.savingID,
+      let result = processor.denoised
+    else { return }
+    let last = photo.saving
+    photo.savingID = resultID
     photo.saving = Task {
-      // If saving fails, the result stays in memory instead of being lost.
-      guard (try? await store.saveResult(result, for: photo.id)) != nil else { return }
+      // The newest result has to be written last.
+      await last?.value
+      let isSaved = (try? await store.saveResult(result, for: photo.id)) != nil
+      if photo.savingID == resultID { photo.savingID = nil }
       guard self.photo(photo.id) != nil else {
         store.remove(photo.stored)
         return
       }
+      // If saving fails, the result stays in memory instead of being lost.
+      guard isSaved else { return }
       photo.hasSavedResult = true
-      if photo.id != selectedID { processor.reset() }
+      processor.markSaved(resultID)
+      if photo.id != selectedID, !processor.isBusy, processor.unsavedResultID == nil {
+        processor.reset()
+      }
     }
   }
 
-  /// Unloads a photo whose denoising finished after it left the screen. A
-  /// failed one is kept so that its error is shown when it is selected.
+  /// Saves each result at once, as the app may quit at any time. A photo that
+  /// failed is kept so that its error is shown when it is selected.
   private func observeFinish(_ photo: LibraryPhoto) {
     photo.processor.onFinish = { [weak self, weak photo] in
-      guard let self, let photo, photo.id != selectedID, photo.processor.result != nil
-      else { return }
-      unload(photo)
+      guard let self, let photo else { return }
+      save(photo)
     }
   }
 
