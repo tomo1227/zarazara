@@ -1,5 +1,6 @@
 [workspace]
-members = ["crates/denoise-core", "crates/denoise-raw", "crates/denoise-ffi", "crates/denoise-cli", "crates/denoise-bench"]
+members = ["crates/denoise-core", "crates/denoise-dng", "crates/denoise-raw", "crates/denoise-ffi", "crates/denoise-cli", "crates/denoise-bench"]
+exclude = ["vendor"]
 resolver = "2"
 
 [workspace.package]
@@ -10,3 +11,7 @@ rust-version = "1.88"
 # filters are over twenty times slower, so photos would take many minutes.
 [profile.dev]
 opt-level = 3
+
+# rsraw-sys comes with LibRaw 0.21, which lacks newer cameras.
+[patch.crates-io]
+rsraw-sys = { path = "vendor/rsraw-sys" }

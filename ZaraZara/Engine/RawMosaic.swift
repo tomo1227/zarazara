@@ -16,11 +16,7 @@ struct RawMosaic {
   /// The sensor values of a gray surface, relative to green. Only DNG files
   /// have them.
   private(set) var neutral = SIMD3<Float>(repeating: 1)
-  /// Checksums of the sensor values, which DNG files may have.
-  private var digests: [Range<Int>] = []
-  /// Where the rows are in the file, in order.
-  private let strips: [Range<Int>]
-  private let isLittleEndian: Bool
+  private let strips: SensorStrips
 
   static var unsupported: EngineError {
     #if os(macOS)
@@ -41,7 +37,6 @@ struct RawMosaic {
       throw Self.unsupported
     }
     self = largest
-    digests = file.digests
     if let values = file.directories.compactMap({ $0[Tag.asShotNeutral] }).first,
       values.count == 3, values.allSatisfy({ $0 > 0 })
     {
@@ -55,13 +50,7 @@ struct RawMosaic {
       value(Tag.photometric) == 32803 && value(Tag.compression) == 1
       && (value(Tag.samplesPerPixel) ?? 1) == 1 && directory[Tag.linearization] == nil
     guard isUncompressedMosaic, let width = value(Tag.width), let height = value(Tag.height),
-      width > 0, height > 0, let offsets = directory[Tag.stripOffsets],
-      let counts = directory[Tag.stripByteCounts], offsets.count == counts.count
-    else { throw Self.unsupported }
-    let strips = zip(offsets, counts).map { Int($0)..<(Int($0) + Int($1)) }
-    // A smaller size means packed bits; tiles have no strips at all.
-    guard strips.reduce(0, { $0 + $1.count }) == width * height * 2,
-      strips.allSatisfy({ $0.upperBound <= file.data.count && $0.count % 2 == 0 })
+      width > 0, height > 0
     else { throw Self.unsupported }
 
     // The color pattern and black levels start at the active area.
@@ -77,8 +66,7 @@ struct RawMosaic {
     self.black = (0..<4).map { black[($0 / 2 + top) % 2 * 2 + ($0 + left) % 2] }
     let bits = min(max(value(Tag.bitsPerSample) ?? 16, 1), 16)
     white = Float(directory[Tag.whiteLevel]?.first ?? Double(1 << bits - 1))
-    self.strips = strips
-    isLittleEndian = file.isLittleEndian
+    strips = try SensorStrips(directory: directory, file: file, size: width * height * 2)
   }
 
   /// Finds red in a pattern of red (0), green (1) and blue (2), and checks
@@ -100,11 +88,59 @@ struct RawMosaic {
     }
   }
 
+  func values(in data: Data) -> [UInt16] { strips.values(in: data) }
+
+  /// Writes `values` to where ``values(in:)`` read them.
+  func replace(_ values: [UInt16], in data: inout Data) { strips.replace(values, in: &data) }
+
+  private enum Tag {
+    static let width: UInt16 = 256
+    static let height: UInt16 = 257
+    static let bitsPerSample: UInt16 = 258
+    static let compression: UInt16 = 259
+    static let photometric: UInt16 = 262
+    static let samplesPerPixel: UInt16 = 277
+    static let sonyBlackLevel: UInt16 = 0x7310
+    static let patternSize: UInt16 = 33421
+    static let pattern: UInt16 = 33422
+    static let linearization: UInt16 = 50712
+    static let blackLevelSize: UInt16 = 50713
+    static let blackLevel: UInt16 = 50714
+    static let whiteLevel: UInt16 = 50717
+    static let asShotNeutral: UInt16 = 50728
+    static let activeArea: UInt16 = 50829
+  }
+}
+
+/// Where a RAW file has its values, as 16-bit numbers.
+struct SensorStrips {
+  /// Where the rows are in the file, in order.
+  private let ranges: [Range<Int>]
+  private let size: Int
+  private let isLittleEndian: Bool
+  /// Checksums of the values, which DNG files may have.
+  private let digests: [Range<Int>]
+
+  /// `size` is the number of bytes that the values must have.
+  init(directory: TIFFFile.Directory, file: TIFFFile, size: Int) throws {
+    guard let offsets = directory[273], let counts = directory[279],
+      offsets.count == counts.count
+    else { throw RawMosaic.unsupported }
+    ranges = zip(offsets, counts).map { Int($0)..<(Int($0) + Int($1)) }
+    // A smaller size means packed bits; tiles have no strips at all.
+    guard ranges.reduce(0, { $0 + $1.count }) == size,
+      ranges.allSatisfy({ $0.upperBound <= file.data.count && $0.count % 2 == 0 })
+    else { throw RawMosaic.unsupported }
+    self.size = size
+    isLittleEndian = file.isLittleEndian
+    digests = file.digests
+  }
+
   func values(in data: Data) -> [UInt16] {
-    var values = [UInt16](repeating: 0, count: width * height)
+    var values = [UInt16](repeating: 0, count: size / 2)
     values.withUnsafeMutableBytes { buffer in
       var position = 0
-      for strip in strips {
+      for strip in ranges {
         data.copyBytes(
           to: UnsafeMutableRawBufferPointer(rebasing: buffer[position...]),
           from: data.startIndex + strip.lowerBound..<data.startIndex + strip.upperBound)
@@ -122,7 +158,7 @@ struct RawMosaic {
     let ordered = isLittleEndian ? values : values.map(\.byteSwapped)
     ordered.withUnsafeBytes { buffer in
       var position = 0
-      for strip in strips {
+      for strip in ranges {
         data.replaceSubrange(
           data.startIndex + strip.lowerBound..<data.startIndex + strip.upperBound,
           with: buffer[position..<position + strip.count])
@@ -137,30 +173,10 @@ struct RawMosaic {
         with: Data(count: digest.count))
     }
   }
-
-  private enum Tag {
-    static let width: UInt16 = 256
-    static let height: UInt16 = 257
-    static let bitsPerSample: UInt16 = 258
-    static let compression: UInt16 = 259
-    static let photometric: UInt16 = 262
-    static let stripOffsets: UInt16 = 273
-    static let samplesPerPixel: UInt16 = 277
-    static let stripByteCounts: UInt16 = 279
-    static let sonyBlackLevel: UInt16 = 0x7310
-    static let patternSize: UInt16 = 33421
-    static let pattern: UInt16 = 33422
-    static let linearization: UInt16 = 50712
-    static let blackLevelSize: UInt16 = 50713
-    static let blackLevel: UInt16 = 50714
-    static let whiteLevel: UInt16 = 50717
-    static let asShotNeutral: UInt16 = 50728
-    static let activeArea: UInt16 = 50829
-  }
 }
 
 /// The numeric tags of all directories in a TIFF file.
-private struct TIFFFile {
+struct TIFFFile {
   typealias Directory = [UInt16: [Double]]
 
   let data: Data

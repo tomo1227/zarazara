@@ -41,15 +41,23 @@ The full license texts for these weights are in ZaraZara/Models/*-LICENSE.txt.
 ========================================================================
 
 2. RUST LIBRARIES LINKED INTO THE ENGINE
-   (denoise-core and denoise-ffi, statically linked into the app)
+   (denoise-core, denoise-dng and denoise-ffi, statically linked into the app)
 
 autocfg 1.5.2
     License: Apache-2.0 OR MIT
     Copyright (c) 2018 Josh Stone
 
+alloc-no-stdlib 2.0.4, alloc-stdlib 0.2.4, brotli-decompressor 5.0.3
+    License: BSD-3-Clause
+    Copyright (c) 2016 Dropbox, Inc. All rights reserved.
+
 bm3d_core 0.15.0
     License: MIT
     Authors: Oak Ridge National Laboratory Neutron Imaging Team
+
+bytemuck 1.25.2
+    License: Zlib OR Apache-2.0 OR MIT
+    Copyright (c) 2019 Daniel "Lokathor" Gee.
 
 crossbeam-deque 0.8.8
     License: MIT OR Apache-2.0
@@ -67,10 +75,21 @@ either 1.19.0
     License: MIT OR Apache-2.0
     Copyright (c) 2015
 
+jxl-oxide 0.12.6, jxl-bitstream 1.1.0, jxl-coding 1.0.1, jxl-color 0.11.0,
+jxl-frame 0.13.3, jxl-grid 0.6.2, jxl-image 0.13.0, jxl-jbr 0.2.1,
+jxl-modular 0.11.3, jxl-oxide-common 1.0.0, jxl-render 0.12.4,
+jxl-threadpool 1.0.0, jxl-vardct 0.11.1
+    License: MIT OR Apache-2.0
+    Source code: https://github.com/tirr-c/jxl-oxide
+
 matrixmultiply 0.3.11
     License: MIT/Apache-2.0
     Copyright (c) 2016 - 2023 Ulrik Sverdrup "bluss"
     Copyright (c) 2021 DutchGhost [constparse.rs]
+
+moxcms 0.8.2, pxfm 0.2.2
+    License: BSD-3-Clause OR Apache-2.0
+    Copyright (c) Radzivon Bartoshyk. All rights reserved.
 
 ndarray 0.17.2
     License: MIT OR Apache-2.0
@@ -87,6 +106,9 @@ num-integer 0.1.47
 num-traits 0.2.19
     License: MIT OR Apache-2.0
     Copyright (c) 2014 The Rust Project Developers
+
+pin-project-lite 0.2.19
+    License: Apache-2.0 OR MIT
 
 portable-atomic 1.15.0
     License: Apache-2.0 OR MIT
@@ -120,20 +142,24 @@ strength_reduce 0.2.4
     License: MIT OR Apache-2.0
     Copyright (c) 2015 The RustFFT Developers
 
+tracing 0.1.45, tracing-core 0.1.37
+    License: MIT
+    Copyright (c) 2019 Tokio Contributors
+
 transpose 0.2.3
     License: MIT OR Apache-2.0
     Copyright (c) 2022 The transpose Developers
 
-The MIT and Apache-2.0 license texts are in Appendix A and Appendix B.
+The MIT and Apache-2.0 license texts are in Appendix A and Appendix B, and the
+BSD license text is in Appendix D.
 
-2.1 Only in the macOS app, to read Canon CR3 files (denoise-raw)
+2.1 Only in the macOS app, to read RAW files such as CR3 and NEF (denoise-raw)
 
-LibRaw 0.21.3
+LibRaw 0.22.3
     License: CDDL-1.0, chosen from "LGPL-2.1 or CDDL-1.0". The text is in
     Appendix C.
-    Copyright (C) 2008-2021 LibRaw LLC (http://www.libraw.org, info@libraw.org)
-    Source code: https://crates.io/crates/rsraw-sys/0.1.1 (folder LibRaw) and
-    https://github.com/LibRaw/LibRaw
+    Copyright (C) 2008-2025 LibRaw LLC (http://www.libraw.org, info@libraw.org)
+    Source code: https://github.com/LibRaw/LibRaw/releases/tag/0.22.3
     LibRaw uses code from dcraw.c, Copyright 1997-2018 by Dave Coffin.
     LibRaw uses DCB demosaic and FBDD denoise, Copyright (C) 2010, Jacek Gozdz
     (cuniek@kft.umcs.lublin.pl), and the X3F library, Copyright (c) 2010,
@@ -162,15 +188,8 @@ libc 0.2.192
     License: MIT OR Apache-2.0
     Copyright (c) The Rust Project Developers
 
-pin-project-lite 0.2.19
-    License: Apache-2.0 OR MIT
-
 serde 1.0.230, serde_core 1.0.230
     License: MIT OR Apache-2.0
-
-tracing 0.1.45, tracing-core 0.1.37
-    License: MIT
-    Copyright (c) 2019 Tokio Contributors
 
 ========================================================================
 
@@ -763,7 +782,8 @@ venue lying in Santa Clara County, California.
 ========================================================================
 
 APPENDIX D: BSD LICENSE
-This license applies to DCB, FBDD and the X3F library in LibRaw.
+This license applies to DCB, FBDD and the X3F library in LibRaw, and to the
+BSD-3-Clause components above with their own copyright lines.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following

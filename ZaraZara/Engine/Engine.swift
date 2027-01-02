@@ -196,7 +196,7 @@ enum Engine {
       })
   }
 
-  private static func removeNoise(
+  static func removeNoise(
     from input: PhotoBuffer, settings: Tuning, rawFile: URL?,
     rawDecoder: CIRAWDecoderVersion?, progress: (@Sendable (Double) -> Void)?
   ) throws -> PhotoBuffer {

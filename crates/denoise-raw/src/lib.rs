@@ -1,8 +1,10 @@
 //! RAW decoding through LibRaw.
 
 mod dng;
+mod linear;
 
 pub use dng::to_dng;
+pub use linear::becomes_linear;
 
 use rayon::prelude::*;
 use std::error::Error;

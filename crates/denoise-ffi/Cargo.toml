@@ -9,6 +9,7 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 denoise-core = { path = "../denoise-core" }
+denoise-dng = { path = "../denoise-dng" }
 
 # LibRaw is not built for iOS yet.
 [target.'cfg(target_os = "macos")'.dependencies]
