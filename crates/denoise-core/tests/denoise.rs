@@ -73,6 +73,7 @@ fn wavelet_improves_noise_on_odd_sized_image() {
             chroma_strength: 1.0,
             detail_preservation: 0.0,
             noise_sigma: Some(0.035),
+            protect_edges: false,
         },
     )
     .unwrap();
@@ -159,6 +160,7 @@ fn wavelet_chroma_only_preserves_luminance() {
             chroma_strength: 1.0,
             detail_preservation: 0.0,
             noise_sigma: Some(0.1),
+            protect_edges: false,
         },
     )
     .unwrap();
@@ -269,6 +271,7 @@ fn automatic_component_estimates_reduce_chroma_only_noise() {
             chroma_strength: 1.0,
             detail_preservation: 0.0,
             noise_sigma: None,
+            protect_edges: false,
         };
         let result = denoise(&noisy, &settings).unwrap();
         assert!(
@@ -323,6 +326,7 @@ fn total_variation_reduces_noise_and_preserves_a_large_edge() {
         chroma_strength: 1.0,
         detail_preservation: 0.0,
         noise_sigma: Some(0.035),
+        protect_edges: false,
     };
     let result = denoise(&noisy, &settings).unwrap();
     assert!(psnr(&clean, &result) > psnr(&clean, &noisy) + 2.0);
@@ -345,6 +349,7 @@ fn total_variation_matches_two_pixel_rof_solution() {
             chroma_strength: 0.0,
             detail_preservation: 0.0,
             noise_sigma: Some(0.05),
+            protect_edges: false,
         },
     )
     .unwrap();
@@ -483,6 +488,7 @@ fn bm3d_reduces_reproducible_noise() {
             chroma_strength: 0.0,
             detail_preservation: 0.0,
             noise_sigma: Some(0.035),
+            protect_edges: false,
         },
     )
     .unwrap();
@@ -523,6 +529,7 @@ fn bm3d_chroma_only_preserves_luminance() {
             chroma_strength: 1.0,
             detail_preservation: 0.0,
             noise_sigma: Some(0.05),
+            protect_edges: false,
         },
     )
     .unwrap();
@@ -922,4 +929,98 @@ fn blind_network_sees_correlated_noise_as_interleaved_images() {
     };
     let single = run(NoiseInput::Given);
     assert!(run(NoiseInput::Blind) >= single + 3);
+}
+
+/// A slanted bar and a flat background with noise, and the same without.
+fn bar_photo() -> (Image, Image) {
+    let (width, height) = (240, 200);
+    let clean: Vec<[f32; 4]> = (0..width * height)
+        .map(|i| {
+            let distance = (i % width) as f32 * 0.8 + (i / width) as f32 * 0.6 - 150.0;
+            let gray = 0.4 + 0.3 / (1.0 + ((distance.abs() - 4.0) * 2.0).exp());
+            [gray, gray, gray, 1.0]
+        })
+        .collect();
+    let mut seed = 77_u64;
+    let noisy = clean
+        .iter()
+        .map(|pixel| {
+            let mut sum = 0.0;
+            for _ in 0..12 {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                sum += (seed >> 40) as f32 / (1_u64 << 24) as f32;
+            }
+            let gray = (pixel[0] + (sum - 6.0) * 0.06).clamp(0.0, 1.0);
+            [gray, gray, gray, 1.0]
+        })
+        .collect();
+    (image(width, height, clean), image(width, height, noisy))
+}
+
+#[test]
+fn edge_protection_brings_edges_closer_to_the_scene() {
+    let (clean, noisy) = bar_photo();
+    let error = |output: &Image, near: bool| -> f32 {
+        let squares = (0..clean.pixels.len()).filter_map(|i| {
+            let distance = (i % 240) as f32 * 0.8 + (i / 240) as f32 * 0.6 - 150.0;
+            let counts = if near {
+                distance.abs() < 8.0
+            } else {
+                distance.abs() > 40.0
+            };
+            counts.then(|| (output.pixels[i][0] - clean.pixels[i][0]).powi(2))
+        });
+        squares.sum::<f32>()
+    };
+    for algorithm in [
+        Algorithm::Bilateral,
+        Algorithm::Median,
+        Algorithm::NonLocalMeans,
+        Algorithm::Wavelet,
+        Algorithm::TotalVariation,
+    ] {
+        let run = |protect_edges: bool| {
+            let settings = Settings {
+                algorithm,
+                luminance_strength: 1.0,
+                protect_edges,
+                ..Settings::default()
+            };
+            denoise(&noisy, &settings).unwrap()
+        };
+        let (off, on) = (run(false), run(true));
+        assert!(
+            error(&on, true) < error(&off, true) * 0.95,
+            "{algorithm:?}: {} {}",
+            error(&on, true),
+            error(&off, true)
+        );
+        assert!(
+            error(&on, false) < error(&off, false) * 1.1,
+            "{algorithm:?}"
+        );
+    }
+}
+
+#[test]
+fn edge_protection_respects_the_strengths() {
+    let (_, noisy) = bar_photo();
+    let run = |luminance_strength: f32, chroma_strength: f32, protect_edges: bool| {
+        let settings = Settings {
+            luminance_strength,
+            chroma_strength,
+            protect_edges,
+            ..Settings::default()
+        };
+        denoise(&noisy, &settings).unwrap()
+    };
+    assert_eq!(run(0.0, 0.0, true).pixels, noisy.pixels);
+    assert_eq!(run(0.0, 0.5, true).pixels, run(0.0, 0.5, false).pixels);
+    // Half the strength is halfway between the original and the full result.
+    let (half, full) = (run(0.5, 0.0, true), run(1.0, 0.0, true));
+    for ((half, full), original) in half.pixels.iter().zip(&full.pixels).zip(&noisy.pixels) {
+        assert!((half[0] - (full[0] + original[0]) / 2.0).abs() < 1e-3);
+    }
 }

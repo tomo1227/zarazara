@@ -11,6 +11,24 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(tuning.chromaStrength, 0.9)
     XCTAssertEqual(tuning.detailPreservation, 0.7)
     XCTAssertNil(tuning.manualNoiseSigma)
+    // Only the app sharpens.
+    XCTAssertEqual(tuning.sharpness, 0.5)
+    XCTAssertTrue(tuning.protectsEdges)
+  }
+
+  func testSettingsOfEarlierBuildsHaveNoEdgeSettings() throws {
+    let saved = Tuning(algorithm: .yond, manualNoiseSigma: 0.2, sharpness: 0.8)
+    let data = try JSONEncoder().encode(saved)
+    XCTAssertEqual(try JSONDecoder().decode(Tuning.self, from: data), saved)
+
+    var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    fields["sharpness"] = nil
+    fields["protectsEdges"] = nil
+    let earlier = try JSONDecoder().decode(
+      Tuning.self, from: JSONSerialization.data(withJSONObject: fields))
+    XCTAssertEqual(
+      earlier,
+      Tuning(algorithm: .yond, manualNoiseSigma: 0.2, sharpness: 0, protectsEdges: false))
   }
 
   /// The panel hides parameters that have no effect, so its rules must agree

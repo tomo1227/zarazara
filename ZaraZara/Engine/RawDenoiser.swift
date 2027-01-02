@@ -33,7 +33,9 @@ extension Engine {
   /// A denoised copy of a RAW file as a DNG file, which other apps develop.
   static func denoisedDNG(fileAt url: URL, settings: Tuning) throws -> Data {
     var data = try Data(contentsOf: url)
-    if !RawConverter.isDNG(url) { data = try RawConverter.dng(from: data) }
+    if !RawConverter.isDNG(url) || (try? RawMosaic(data: data)) == nil {
+      data = try RawConverter.dng(from: data)
+    }
     let mosaic = try RawMosaic(data: data)
     let original = mosaic.values(in: data)
     var values = original
@@ -106,8 +108,9 @@ extension Engine {
       white: mosaic.white)
     let status = values.withUnsafeMutableBufferPointer { buffer in
       zarazara_denoise_bayer16(
-        buffer.baseAddress, buffer.count, layout, Float(settings.detailPreservation), runNetwork,
-        mapNetwork == nil ? nil : runMapNetwork, reportProgress, context.toOpaque())
+        buffer.baseAddress, buffer.count, layout, Float(settings.detailPreservation),
+        settings.protectsEdges, runNetwork, mapNetwork == nil ? nil : runMapNetwork, reportProgress,
+        context.toOpaque())
     }
     try check(status)
   }

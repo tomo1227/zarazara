@@ -47,6 +47,8 @@ final class EngineTests: XCTestCase {
     var tuning = Tuning()
     tuning.algorithm = .bilateral
     tuning.manualNoiseSigma = 0.05
+    // Only the denoising is measured here.
+    tuning.sharpness = 0
     let denoised = try Engine.denoise(noisy, settings: tuning)
     let noiseError = zip(noisy.pixels, clean.pixels).reduce(0.0) {
       $0 + abs(Double($1.0) - Double($1.1))
@@ -55,6 +57,42 @@ final class EngineTests: XCTestCase {
       $0 + abs(Double($1.0) - Double($1.1))
     }
     XCTAssertLessThan(denoiseError, noiseError)
+  }
+
+  func testSharpnessMakesEdgesSteeper() throws {
+    let (width, height) = (64, 48)
+    let pixels = (0..<width * height).flatMap { index -> [UInt16] in
+      let gray = UInt16(20_000 + 20_000 / (1 + exp(-Double(index % width - 32) / 1.5)))
+      return [gray, gray, gray, .max]
+    }
+    let input = PhotoBuffer(width: width, height: height, pixels: pixels)
+    func steepest(_ sharpness: Double) throws -> Int {
+      let output = try Engine.denoise(input, settings: Tuning(sharpness: sharpness))
+      let row = (0..<width).map { Int(output.pixels[(20 * width + $0) * 4]) }
+      return zip(row.dropFirst(), row).map { $0 - $1 }.max() ?? 0
+    }
+    let (none, half, full) = (try steepest(0), try steepest(0.5), try steepest(1))
+    XCTAssertGreaterThan(Double(half), Double(none) * 1.15)
+    XCTAssertGreaterThan(full, half)
+  }
+
+  func testEdgeProtectionAffectsEveryAlgorithm() throws {
+    let (width, height) = (128, 128)
+    var state: UInt64 = 7
+    let pixels = (0..<width * height).flatMap { index -> [UInt16] in
+      state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+      let gray = UInt16(index % width < 64 ? 20_000 : 40_000) + UInt16((state >> 33) % 8_000)
+      return [gray, gray, gray, .max]
+    }
+    let input = PhotoBuffer(width: width, height: height, pixels: pixels)
+    for algorithm in DenoiseAlgorithm.allCases
+    where !algorithm.needsRAW && (!algorithm.isNetwork || DenoisingNetwork.isSupported) {
+      let on = Tuning(algorithm: algorithm, sharpness: 0)
+      let off = Tuning(algorithm: algorithm, sharpness: 0, protectsEdges: false)
+      XCTAssertNotEqual(
+        try Engine.denoise(input, settings: on).pixels,
+        try Engine.denoise(input, settings: off).pixels, algorithm.rawValue)
+    }
   }
 
   func testInvalidSigmaThrowsInvalidArgument() {
@@ -86,7 +124,8 @@ final class EngineTests: XCTestCase {
       luminance_strength: 0.5,
       chroma_strength: 0.7,
       detail_preservation: 0.7,
-      noise_sigma: 0.1
+      noise_sigma: 0.1,
+      protects_edges: true
     )
     let status: Int32 = shared.withUnsafeMutableBufferPointer { buffer in
       zarazara_denoise_rgba16(

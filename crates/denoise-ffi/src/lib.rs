@@ -9,6 +9,7 @@ pub struct ZarazaraSettings {
     pub chroma_strength: f32,
     pub detail_preservation: f32,
     pub noise_sigma: f32,
+    pub protects_edges: bool,
 }
 
 /// Receives denoising progress as a fraction in 0.0..=1.0. Called from the
@@ -123,6 +124,40 @@ pub unsafe extern "C" fn zarazara_denoise_rgba16_network(
     }
 }
 
+/// Sharpen the edges of native-endian RGBA16 pixels in place, and leave areas
+/// that only hold noise as they are. `amount` ranges from 0.0 to 1.0.
+///
+/// # Safety
+/// `pixels` must be aligned, and valid and writable for `sample_count` u16
+/// elements.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zarazara_sharpen_rgba16(
+    pixels: *mut u16,
+    sample_count: usize,
+    width: usize,
+    height: usize,
+    amount: f32,
+) -> i32 {
+    let result = std::panic::catch_unwind(move || {
+        let expected = width.checked_mul(height).and_then(|n| n.checked_mul(4));
+        if expected != Some(sample_count)
+            || sample_count == 0
+            || sample_count > isize::MAX as usize / std::mem::size_of::<u16>()
+            || pixels.is_null()
+            || !pixels.is_aligned()
+        {
+            return 1;
+        }
+        // The caller guarantees a writable buffer.
+        let samples = unsafe { std::slice::from_raw_parts_mut(pixels, sample_count) };
+        match denoise_core::sharpen(samples.as_chunks_mut::<4>().0, width, height, amount) {
+            Ok(()) => 0,
+            Err(_) => 2,
+        }
+    });
+    result.unwrap_or(3)
+}
+
 /// Layout and levels of a Bayer mosaic.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -150,6 +185,7 @@ pub unsafe extern "C" fn zarazara_denoise_bayer16(
     sample_count: usize,
     bayer: ZarazaraBayer,
     detail_preservation: f32,
+    protects_edges: bool,
     network: Option<ZarazaraNetworkFn>,
     map_network: Option<ZarazaraNetworkFn>,
     progress: Option<ZarazaraProgressFn>,
@@ -198,6 +234,7 @@ pub unsafe extern "C" fn zarazara_denoise_bayer16(
                 mosaic,
                 &layout,
                 detail_preservation,
+                protects_edges,
                 &infer,
                 mapped,
                 &report,
@@ -305,6 +342,7 @@ unsafe fn denoise_ffi(
             chroma_strength: settings.chroma_strength,
             detail_preservation: settings.detail_preservation,
             noise_sigma,
+            protect_edges: settings.protects_edges,
         };
         // The caller guarantees a readable buffer. Its borrow ends before writing output.
         let pixels = unsafe { std::slice::from_raw_parts(input, sample_count) }

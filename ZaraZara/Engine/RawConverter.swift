@@ -11,15 +11,17 @@ struct ConvertedRAW: Sendable {
   let source: PhotoSource
 }
 
-/// Converts RAW files to uncompressed DNG files: Canon CR3 files for denoising,
-/// since their sensor values are compressed, and all kinds for export. Only on
-/// macOS, where the engine includes LibRaw.
+/// Converts RAW files to uncompressed DNG files: those with compressed sensor
+/// values for denoising, such as CR3 and compressed ARW, and all kinds for
+/// export. Only on macOS, where the engine includes LibRaw.
 enum RawConverter {
+  /// Reads the file, as cameras use the same extension for both kinds.
   static func isNeeded(for url: URL, algorithm: DenoiseAlgorithm) -> Bool {
     #if os(macOS)
-      algorithm.needsRAW
-        && UTType(filenameExtension: url.pathExtension)?.identifier
-          == "com.canon.cr3-raw-image"
+      guard algorithm.needsRAW,
+        let data = try? Data(contentsOf: url, options: .mappedIfSafe)
+      else { return false }
+      return (try? RawMosaic(data: data)) == nil
     #else
       false
     #endif

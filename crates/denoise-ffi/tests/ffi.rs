@@ -1,5 +1,6 @@
 use denoise_ffi::{
     ZarazaraBayer, ZarazaraSettings, zarazara_denoise_bayer16, zarazara_denoise_rgba16,
+    zarazara_sharpen_rgba16,
 };
 
 fn settings() -> ZarazaraSettings {
@@ -9,6 +10,7 @@ fn settings() -> ZarazaraSettings {
         chroma_strength: 1.0,
         detail_preservation: 0.7,
         noise_sigma: -1.0,
+        protects_edges: false,
     }
 }
 
@@ -177,6 +179,7 @@ fn ffi_rejects_invalid_mosaics() {
             count,
             layout,
             0.7,
+            true,
             network,
             None,
             None,
@@ -188,4 +191,29 @@ fn ffi_rejects_invalid_mosaics() {
     // Too small to estimate the noise.
     assert_eq!(run(16, Some(network)), 2);
     assert_eq!(mosaic, [600; 16]);
+}
+
+#[test]
+fn ffi_sharpens_in_place_and_rejects_invalid_input() {
+    let (width, height) = (64, 48);
+    let input: Vec<u16> = (0..width * height)
+        .flat_map(|i| {
+            let distance = (i % width) as f32 - 32.0;
+            let gray = (20_000.0 + 20_000.0 / (1.0 + (-distance / 1.5).exp())) as u16;
+            [gray, gray, gray, 65535]
+        })
+        .collect();
+    let mut pixels = input.clone();
+    let mut sharpen = |sample_count: usize, width: usize, amount: f32| {
+        let result = unsafe {
+            zarazara_sharpen_rgba16(pixels.as_mut_ptr(), sample_count, width, height, amount)
+        };
+        (result, pixels != input)
+    };
+    assert_eq!(sharpen(input.len(), width, f32::NAN), (2, false));
+    assert_eq!(sharpen(input.len(), width + 1, 0.5), (1, false));
+    assert_eq!(sharpen(0, 0, 0.5), (1, false));
+    assert_eq!(sharpen(input.len(), width, 0.5), (0, true));
+    let result = unsafe { zarazara_sharpen_rgba16(std::ptr::null_mut(), 4, 1, 1, 0.5) };
+    assert_eq!(result, 1);
 }

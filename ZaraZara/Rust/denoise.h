@@ -30,6 +30,8 @@ typedef struct {
     /* -1 estimates automatically; otherwise use a value from 0 to 1.
        A manual value applies to all components for wavelet, BM3D and TV. */
     float noise_sigma;
+    /* Returns to edges what denoising removed from them. */
+    bool protects_edges;
 } ZarazaraSettings;
 
 /*
@@ -81,6 +83,14 @@ int32_t zarazara_denoise_rgba16_network(
     size_t height, ZarazaraSettings settings, ZarazaraNetworkFn network,
     bool blind, ZarazaraProgressFn progress, void *context);
 
+/*
+ * Sharpens the edges of width * height RGBA16 pixels in place. Areas that only
+ * hold noise, and alpha, stay unchanged. amount ranges from 0 to 1; 0 changes
+ * nothing. The pixels are unchanged on errors.
+ */
+int32_t zarazara_sharpen_rgba16(uint16_t *pixels, size_t sample_count,
+                                size_t width, size_t height, float amount);
+
 /* Side of the tiles passed to a `map_network`. */
 #define ZARAZARA_MAP_TILE_SIDE 256
 
@@ -108,6 +118,7 @@ typedef struct {
  */
 int32_t zarazara_denoise_bayer16(uint16_t *mosaic, size_t sample_count,
                                  ZarazaraBayer bayer, float detail_preservation,
+                                 bool protects_edges,
                                  ZarazaraNetworkFn network,
                                  ZarazaraNetworkFn map_network,
                                  ZarazaraProgressFn progress, void *context);
