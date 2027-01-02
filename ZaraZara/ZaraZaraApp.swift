@@ -24,6 +24,13 @@ struct ZaraZaraApp: App {
         }
         #if os(macOS)
           .frame(minWidth: 760, minHeight: 480)
+          // For apps such as Lightroom that open a photo here to edit it.
+          .onOpenURL { url in
+            guard url.isFileURL else { return }
+            Task { await library.open(url) }
+          }
+          // In the window that is there, instead of a new one.
+          .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         #endif
     }
     #if os(macOS)

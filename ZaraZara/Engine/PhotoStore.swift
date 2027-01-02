@@ -7,6 +7,9 @@ import ImageIO
 struct StoredPhoto: Sendable {
   let id: String
   let url: URL
+  /// The file that another app handed over for editing, to write the result
+  /// back to.
+  var origin: URL?
 }
 
 /// A denoised photo with the settings that produced it.
@@ -24,6 +27,8 @@ struct DenoisedPhoto: Sendable {
 struct PhotoStore: Sendable {
   private struct Manifest: Codable {
     var ids: [String]
+    /// By photo ID. Earlier builds did not write it.
+    var origins: [String: URL]?
   }
 
   private struct ResultInfo: Codable {
@@ -50,7 +55,9 @@ struct PhotoStore: Sendable {
 
   /// Copies a photo into the store. Files that are not images throw.
   @concurrent
-  func add(fileAt source: URL) async throws -> (photo: StoredPhoto, thumbnail: CGImage) {
+  func add(
+    fileAt source: URL, origin: URL? = nil
+  ) async throws -> (photo: StoredPhoto, thumbnail: CGImage) {
     let id = UUID().uuidString
     let folder = directory.appending(component: id)
     let url = folder.appending(component: PhotoLoader.storageName(forFileAt: source))
@@ -60,7 +67,7 @@ struct PhotoStore: Sendable {
       guard let thumbnail = Self.makeThumbnail(of: url) else {
         throw CocoaError(.fileReadCorruptFile)
       }
-      return (StoredPhoto(id: id, url: url), thumbnail)
+      return (StoredPhoto(id: id, url: url, origin: origin), thumbnail)
     } catch {
       try? FileManager.default.removeItem(at: folder)
       throw error
@@ -72,8 +79,18 @@ struct PhotoStore: Sendable {
     try? FileManager.default.removeItem(at: resultURL(photo.id))
   }
 
-  func saveOrder(_ ids: [String]) {
-    try? JSONEncoder().encode(Manifest(ids: ids))
+  /// Whether the file the photo came from is still the same as the copy.
+  @concurrent
+  func isOriginUnchanged(_ photo: StoredPhoto) async -> Bool {
+    guard let origin = photo.origin else { return false }
+    return FileManager.default.contentsEqual(atPath: origin.path, andPath: photo.url.path)
+  }
+
+  func saveOrder(_ photos: [StoredPhoto]) {
+    let origins = photos.compactMap { photo in photo.origin.map { (photo.id, $0) } }
+    let manifest = Manifest(
+      ids: photos.map(\.id), origins: Dictionary(uniqueKeysWithValues: origins))
+    try? JSONEncoder().encode(manifest)
       .write(to: manifestURL, options: .atomic)
   }
 
@@ -86,7 +103,7 @@ struct PhotoStore: Sendable {
       try? FileManager.default.contentsOfDirectory(
         at: directory.appending(component: id), includingPropertiesForKeys: nil,
         options: .skipsHiddenFiles
-      ).first.map { StoredPhoto(id: id, url: $0) }
+      ).first.map { StoredPhoto(id: id, url: $0, origin: manifest.origins?[id]) }
     }
   }
 

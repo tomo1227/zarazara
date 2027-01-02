@@ -56,6 +56,18 @@ make test-macos    # ローカルのmacOSでテストを実行
 
 macOS向けのトリプルは `aarch64-apple-darwin` です。ライブラリが存在しない場合は先に `cargo build -p denoise-ffi --target aarch64-apple-darwin` を実行します。それ以外のライブラリ参照や操作の流れはiOSアプリと同じです。
 
+### Lightroomから開いて編集する
+
+macOSアプリは、Lightroom ClassicやLightroomの「他のアプリケーションで編集」の編集先に指定できます。Lightroom Classicでは、環境設定の「外部編集」にある「その他の外部エディター」でZaraZaraを選びます。クラウド版のLightroomでは、写真を編集に渡すときのアプリケーションの選択画面でZaraZaraを選びます。ファイル形式はTIFF（圧縮なし、16ビット）、カラースペースはsRGBにしてください。ZaraZaraはsRGBで処理するため、ProPhoto RGBなどで渡すと、sRGBで表せない鮮やかな色が失われます。
+
+1. Lightroomで写真を選び、「他のアプリケーションで編集」からZaraZaraを選びます。写真はZaraZaraの編集画面で開きます。
+2. 「ノイズを除去」を押します。
+3. 「元のファイルに上書き」を押し、Lightroomに戻ります。クラウド版では、戻ったあとにLightroomの画面で「完了」を押すと、結果が元の写真とは別の1枚として追加されます。編集が見つからないと表示されたときは、上書きしたファイルか、「保存」で書き出したファイルを選びます。
+
+上書きしても、ファイルの形式、ビット数、撮影情報やレーティングなどのメタデータは残ります。上書きできる形式はTIFF、PSD、JPEG、PNGです。レイヤーのあるTIFFとPSDは、レイヤーが失われるため上書きできません。上書きも1回の書き出しとして数えます。Finderの「このアプリケーションで開く」で開いた写真も、同じように上書きできます。
+
+Lightroomが渡すのは現像後の画像なので、Pro RAW Denoiseと学習型ノンローカルは使えません。使う場合は、RAWファイルをZaraZaraに直接追加し、DNGで保存してからLightroomに読み込んでください。
+
 ## CLIを使う
 
 Rust 1.88以降、C++コンパイラ、libclangが必要です。リポジトリのルートで実行します。

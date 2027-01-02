@@ -86,6 +86,42 @@ final class PhotoOverwriterTests: XCTestCase {
     XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
   }
 
+  @MainActor
+  func testOpenedFileIsShownOnceAndRemembersItsOrigin() async throws {
+    let folder = try temporaryDirectory()
+    let store = PhotoStore(
+      directory: folder.appending(component: "store"),
+      results: folder.appending(component: "results"))
+    let earlier = folder.appending(component: "earlier.png")
+    try makeFile(type: .png, depth: 8).write(to: earlier)
+    await PhotoLibrary(store: store).add(filesAt: [earlier])
+
+    // Opened before the earlier photos are restored.
+    let url = folder.appending(component: "a.tif")
+    try makeFile(type: .tiff, depth: 16).write(to: url)
+    let library = PhotoLibrary(store: store)
+    await library.open(url)
+    await library.restore()
+    XCTAssertEqual(library.photos.map(\.name), ["earlier.png", "a.tif"])
+    XCTAssertTrue(library.photos.allSatisfy { $0.thumbnail != nil })
+    XCTAssertEqual(library.selected?.stored.origin, url)
+    XCTAssertNil(library.photos[0].stored.origin)
+
+    library.deselect()
+    await library.open(url)
+    XCTAssertEqual(library.photos.count, 2)
+    XCTAssertEqual(library.selected?.name, "a.tif")
+    XCTAssertEqual(store.load().map(\.origin), [nil, url])
+
+    // The changed file is a new photo.
+    try await PhotoOverwriter.overwrite(url, with: buffer(value: 9_000))
+    await library.open(url)
+    XCTAssertEqual(library.photos.count, 3)
+    XCTAssertEqual(library.selectedID, library.photos[2].id)
+    XCTAssertEqual(library.photos.map(\.stored.origin), [nil, nil, url])
+    XCTAssertEqual(store.load().map(\.origin), [nil, nil, url])
+  }
+
   private func buffer(value: UInt16) -> PhotoBuffer {
     PhotoBuffer(
       width: 16, height: 16,

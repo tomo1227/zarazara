@@ -7,7 +7,7 @@ import Observation
 @Observable
 final class LibraryPhoto: Identifiable {
   nonisolated let id: String
-  let stored: StoredPhoto
+  fileprivate(set) var stored: StoredPhoto
   let processor = PhotoProcessor()
   let isRAW: Bool
   fileprivate(set) var thumbnail: CGImage?
@@ -54,6 +54,7 @@ final class PhotoLibrary {
 
   private let store: PhotoStore
   private let emptyProcessor = PhotoProcessor()
+  private var hasReopened = false
   private var hasRestored = false
 
   init(store: PhotoStore) {
@@ -91,11 +92,8 @@ final class PhotoLibrary {
   func restore() async {
     guard !hasRestored else { return }
     hasRestored = true
-    let restored = store.load().map { LibraryPhoto(stored: $0) }
-    let denoisedIDs = store.restoreResults()
-    for photo in restored { photo.hasSavedResult = denoisedIDs.contains(photo.id) }
-    photos = restored + photos
-    restored.forEach(observeFinish)
+    reopen()
+    let restored = photos.filter { $0.thumbnail == nil }
     // Much faster than the thumbnails, and the filter needs all of them.
     for photo in restored {
       photo.exif = await store.exif(of: photo.stored)
@@ -105,21 +103,54 @@ final class PhotoLibrary {
     }
   }
 
+  /// Lists the photos from the last launch, without their thumbnails.
+  private func reopen() {
+    guard !hasReopened else { return }
+    hasReopened = true
+    let restored = store.load().map { LibraryPhoto(stored: $0) }
+    let denoisedIDs = store.restoreResults()
+    for photo in restored { photo.hasSavedResult = denoisedIDs.contains(photo.id) }
+    photos = restored + photos
+    restored.forEach(observeFinish)
+  }
+
+  /// Opens a file that another app handed over for editing, and shows it. A
+  /// file that is already here and has not changed is not added again.
+  func open(_ url: URL) async {
+    // This can be what launches the app. Adding a photo writes the list, so
+    // the earlier photos have to be in it.
+    reopen()
+    for photo in photos where photo.stored.origin == url {
+      if await store.isOriginUnchanged(photo.stored), self.photo(photo.id) != nil {
+        select(photo.id)
+        return
+      }
+    }
+    // Lightroom uses the same path each time. Results of the earlier files
+    // must not overwrite the new one.
+    for photo in photos where photo.stored.origin == url { photo.stored.origin = nil }
+    let origin = PhotoOverwriter.canOverwrite(url) ? url : nil
+    if let photo = await add(fileAt: url, origin: origin) { select(photo.id) }
+  }
+
   /// Adds photos in order. Unreadable files are reported by name.
   func add(filesAt urls: [URL]) async {
-    for url in urls {
-      let isScoped = url.startAccessingSecurityScopedResource()
-      defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-      guard let (stored, thumbnail) = try? await store.add(fileAt: url) else {
-        rejectedNames.append(url.lastPathComponent)
-        continue
-      }
-      let photo = await LibraryPhoto(
-        stored: stored, thumbnail: thumbnail, exif: store.exif(of: stored))
-      observeFinish(photo)
-      photos.append(photo)
-      saveOrder()
+    for url in urls { _ = await add(fileAt: url) }
+  }
+
+  private func add(fileAt url: URL, origin: URL? = nil) async -> LibraryPhoto? {
+    let isScoped = url.startAccessingSecurityScopedResource()
+    defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+    guard let (stored, thumbnail) = try? await store.add(fileAt: url, origin: origin) else {
+      rejectedNames.append(url.lastPathComponent)
+      return nil
     }
+    let photo = await LibraryPhoto(
+      stored: stored, thumbnail: thumbnail, exif: store.exif(of: stored))
+    observeFinish(photo)
+    photos.append(photo)
+    saveOrder()
+    return photo
   }
 
   func select(_ id: LibraryPhoto.ID) {
@@ -274,6 +305,6 @@ final class PhotoLibrary {
   }
 
   private func saveOrder() {
-    store.saveOrder(photos.map(\.id))
+    store.saveOrder(photos.map(\.stored))
   }
 }

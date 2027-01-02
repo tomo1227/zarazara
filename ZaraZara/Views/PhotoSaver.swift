@@ -23,6 +23,8 @@ final class PhotoSaver {
 
   private(set) var phase: Phase = .idle
   var failure: Failure?
+  /// Set after ``overwrite(_:with:countingIn:)``, until the user has seen it.
+  var hasOverwritten = false
   /// The encoded photo while the user chooses where to put it.
   private(set) var file: EncodedPhoto?
   private(set) var fileName = ""
@@ -53,6 +55,21 @@ final class PhotoSaver {
           fileName = name
           file = EncodedPhoto(data: data, type: photo.format.type)
         #endif
+      } catch {
+        fail(error)
+      }
+    }
+  }
+
+  /// Writes the result back to the file that another app handed over.
+  func overwrite(_ url: URL, with buffer: PhotoBuffer, countingIn pro: ProStore) {
+    guard phase != .saving, pro.unlockExport() else { return }
+    phase = .saving
+    Task {
+      do {
+        try await PhotoOverwriter.overwrite(url, with: buffer)
+        finish(countingIn: pro)
+        hasOverwritten = true
       } catch {
         fail(error)
       }
@@ -210,6 +227,15 @@ private struct PhotoSaving: ViewModifier {
           saver.cancel()
         }
       #endif
+      .alert(
+        "The original file was overwritten.",
+        isPresented: Binding(
+          get: { saver.hasOverwritten }, set: { saver.hasOverwritten = $0 })
+      ) {
+      } message: {
+        // Lightroom only takes the result after this.
+        Text("Return to the app it came from. In Lightroom, choose Finish to add the result.")
+      }
       .alert(
         "The photo could not be saved.",
         isPresented: Binding(
