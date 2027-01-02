@@ -6,6 +6,7 @@ struct PhotoTile: View {
   let photo: LibraryPhoto
   var showsName = false
   var showsExif = false
+  var captionFont = Font.caption2
   /// In selection mode a tap toggles the photo instead of opening it.
   var isSelecting = false
   var isChecked = false
@@ -76,7 +77,7 @@ struct PhotoTile: View {
             .minimumScaleFactor(0.7)
         }
       }
-      .font(.caption2)
+      .font(captionFont)
       .foregroundStyle(.white.opacity(0.85))
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 5)

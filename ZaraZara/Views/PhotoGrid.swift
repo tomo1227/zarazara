@@ -69,7 +69,8 @@ struct PhotoGrid: View {
         ForEach(visiblePhotos) { photo in
           PhotoTile(
             photo: photo, showsName: showsNames, showsExif: showsExif,
-            isSelecting: isSelecting, isChecked: selection.contains(photo.id)
+            captionFont: tileSize.captionFont, isSelecting: isSelecting,
+            isChecked: selection.contains(photo.id)
           ) {
             toggle(photo.id)
           }
