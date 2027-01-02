@@ -11,6 +11,7 @@
 
 use crate::Error;
 use crate::network::{NetworkFn, TILE_SIDE};
+use crate::protect::{ProtectionMap, RELIEF};
 use rayon::prelude::*;
 
 /// Context around the part of a tile that is kept.
@@ -49,9 +50,9 @@ pub struct Bayer {
 /// Variance of a pixel with expected value `x`: `gain * x + read`, for values
 /// scaled to 0 at the black and 1 at the white level.
 #[derive(Clone, Copy, Debug)]
-struct Noise {
-    gain: f64,
-    read: f64,
+pub(crate) struct Noise {
+    pub gain: f64,
+    pub read: f64,
 }
 
 /// A network that filters 8-channel tiles of [`MAP_TILE_SIDE`] squared cells:
@@ -63,13 +64,15 @@ pub type MapNetwork<'a> = NetworkFn<'a>;
 /// Denoise sensor values in place. `infer` receives interleaved RGGB tiles of
 /// [`TILE_SIDE`] squared cells with a maximum of 1, and the sigma of their
 /// noise. Raising `detail_preservation` above 0.7 assumes less noise than
-/// estimated, lowering it assumes more. With `mapped`, that network makes the
+/// estimated, lowering it assumes more. `protect_edges` filters edges less, and
+/// returns to them what was still removed. With `mapped`, that network makes the
 /// result, and `infer` only helps to estimate the noise. `mosaic` is unchanged
 /// on errors.
 pub fn denoise_bayer(
     mosaic: &mut [u16],
     bayer: &Bayer,
     detail_preservation: f32,
+    protect_edges: bool,
     infer: NetworkFn<'_>,
     mapped: Option<MapNetwork<'_>>,
     progress: &dyn Fn(f32),
@@ -78,20 +81,42 @@ pub fn denoise_bayer(
     let cells = Cells::pack(mosaic, bayer);
     let coarse = estimate(&cells, None)
         .ok_or_else(|| Error("the noise of the mosaic could not be estimated".into()))?;
-    // The first result only serves to separate noise from texture. A mapped
-    // network takes several times longer than this pass.
-    let share = if mapped.is_some() { 0.15 } else { 0.5 };
+    // The first result only serves to tell noise, texture and edges apart. A
+    // mapped network takes several times longer than this pass.
+    let share = match (mapped.is_some(), protect_edges) {
+        (true, _) => 0.15,
+        (false, true) => 0.34,
+        (false, false) => 0.5,
+    };
     let guide = run_stabilized(&cells, coarse, false, 1.0, infer, &|f| progress(share * f))?;
     let noise = estimate(&cells, Some(&guide))
         .filter(|fine| (0.25..4.0).contains(&(fine.gain / coarse.gain)))
         .unwrap_or(coarse);
+    let edges = protect_edges.then(|| ProtectionMap::new(&guide, noise));
     drop(guide);
     let strength = 1.7 - detail_preservation;
     let report = |f: f32| progress(share + (1.0 - share) * f);
-    let result = match mapped {
-        Some(mapped) => run_mapped(&cells, noise, strength, mapped, &report)?,
-        None => run_stabilized(&cells, noise, true, BIAS_NOISE * strength, infer, &report)?,
+    let mut result = match mapped {
+        Some(mapped) => run_mapped(&cells, noise, strength, edges.as_ref(), mapped, &report)?,
+        None => {
+            let passes = if protect_edges { 2.0 } else { 1.0 };
+            let run = |strength: f32, done: f32| {
+                run_stabilized(&cells, noise, true, BIAS_NOISE * strength, infer, &|f| {
+                    report((done + f) / passes);
+                })
+            };
+            let mut result = run(strength, 0.0)?;
+            // This network takes one noise level per tile, so the filtering of
+            // edges and the rest are blended.
+            if let Some(edges) = &edges {
+                result.blend(&run(strength * (1.0 - RELIEF), 1.0)?, &edges.confidence);
+            }
+            result
+        }
     };
+    if let Some(edges) = &edges {
+        edges.restore(&mut result, &cells, noise);
+    }
     result.unpack(mosaic, bayer);
     Ok(())
 }
@@ -126,13 +151,18 @@ fn reflect(position: isize, length: usize) -> usize {
 }
 
 /// One plane per color, in the order red, green, green, blue.
-struct Cells {
-    width: usize,
-    height: usize,
-    planes: [Vec<f32>; 4],
+pub(crate) struct Cells {
+    pub width: usize,
+    pub height: usize,
+    pub planes: [Vec<f32>; 4],
 }
 
 impl Cells {
+    /// Mean of the four colors of a cell.
+    pub fn brightness(&self, i: usize) -> f32 {
+        self.planes.iter().map(|plane| plane[i]).sum::<f32>() * 0.25
+    }
+
     /// Starts at a red pixel, up to one pixel outside of the mosaic: the
     /// network was trained on this order only.
     fn pack(mosaic: &[u16], bayer: &Bayer) -> Self {
@@ -166,6 +196,17 @@ impl Cells {
             width,
             height,
             planes,
+        }
+    }
+
+    /// Replaces a share of every cell by that of `other`.
+    fn blend(&mut self, other: &Self, shares: &[f32]) {
+        for (plane, other) in self.planes.iter_mut().zip(&other.planes) {
+            plane
+                .par_iter_mut()
+                .zip(other)
+                .zip(shares)
+                .for_each(|((value, other), share)| *value += (other - *value) * share);
         }
     }
 
@@ -460,12 +501,12 @@ struct Tiling {
 }
 
 /// Filters all tiles once. `read` fills the network input for one cell from
-/// its four colors, `infer` filters a tile and returns the scale of its
+/// its index and its four colors, `infer` filters a tile and returns the scale of its
 /// result, and `write` turns a scaled result back into a sensor value.
 fn run(
     cells: &Cells,
     tiling: &Tiling,
-    read: impl Fn([f32; 4], &mut [f32]) + Sync,
+    read: impl Fn(usize, [f32; 4], &mut [f32]) + Sync,
     infer: impl Fn(&mut [f32]) -> Result<f32, Error>,
     write: impl Fn(f32) -> f32,
     progress: &dyn Fn(f32),
@@ -492,7 +533,7 @@ fn run(
                 let y = reflect((top + ty) as isize - margin as isize, height);
                 for (tx, cell) in row.chunks_mut(channels).enumerate() {
                     let i = y * width + reflect((left + tx) as isize - margin as isize, width);
-                    read([0, 1, 2, 3].map(|c| cells.planes[c][i]), cell);
+                    read(i, [0, 1, 2, 3].map(|c| cells.planes[c][i]), cell);
                 }
             });
         let scale = infer(&mut tile)?;
@@ -535,7 +576,7 @@ fn run_stabilized(
             margin: MARGIN,
             channels: 4,
         },
-        |colors, cell| {
+        |_, colors, cell| {
             for (value, color) in cell.iter_mut().zip(colors) {
                 let stabilized = if match_expectation {
                     transform.matched(color)
@@ -562,6 +603,7 @@ fn run_mapped(
     cells: &Cells,
     noise: Noise,
     strength: f32,
+    edges: Option<&ProtectionMap>,
     infer: NetworkFn<'_>,
     progress: &dyn Fn(f32),
 ) -> Result<Cells, Error> {
@@ -573,7 +615,9 @@ fn run_mapped(
             margin: MAP_MARGIN,
             channels: 8,
         },
-        |[red, green, other_green, blue], cell| {
+        |i, [red, green, other_green, blue], cell| {
+            let confidence = edges.map_or(0.0, |edges| edges.confidence[i]);
+            let strength = strength * (1.0 - RELIEF * confidence);
             let (values, sigmas) = cell.split_at_mut(4);
             let colors = [red, green, blue, other_green];
             for ((value, sigma), color) in values.iter_mut().zip(sigmas).zip(colors) {
@@ -696,7 +740,7 @@ mod tests {
                 _ => 3.0,
             };
             let mut mosaic = expose(&bayer, level);
-            denoise_bayer(&mut mosaic, &bayer, 0.7, &average, None, &|_| {}).unwrap();
+            denoise_bayer(&mut mosaic, &bayer, 0.7, true, &average, None, &|_| {}).unwrap();
             for (x, y) in [(100, 100), (101, 100), (100, 101), (101, 101)] {
                 let electrons = (f64::from(mosaic[y * 700 + x]) - 512.0) / GAIN;
                 let expected = level(x, y);
@@ -725,17 +769,17 @@ mod tests {
         let mosaic = expose(&layout, |x, _| 2.0 + x as f64 / 20.0);
         let mut copy = mosaic.clone();
         let fail = |_: &mut [f32], _: f32| Err(Error("no".into()));
-        assert!(denoise_bayer(&mut copy, &layout, 0.7, &fail, None, &|_| {}).is_err());
-        assert!(denoise_bayer(&mut copy, &layout, 1.5, &average, None, &|_| {}).is_err());
+        assert!(denoise_bayer(&mut copy, &layout, 0.7, true, &fail, None, &|_| {}).is_err());
+        assert!(denoise_bayer(&mut copy, &layout, 1.5, true, &average, None, &|_| {}).is_err());
         let wrong = Bayer {
             width: 701,
             ..layout
         };
-        assert!(denoise_bayer(&mut copy, &wrong, 0.7, &average, None, &|_| {}).is_err());
+        assert!(denoise_bayer(&mut copy, &wrong, 0.7, true, &average, None, &|_| {}).is_err());
         assert_eq!(copy, mosaic);
         // A blank frame has no noise to estimate.
         let mut blank = vec![512; 700 * 500];
-        assert!(denoise_bayer(&mut blank, &layout, 0.7, &average, None, &|_| {}).is_err());
+        assert!(denoise_bayer(&mut blank, &layout, 0.7, true, &average, None, &|_| {}).is_err());
     }
 
     #[test]
@@ -748,7 +792,16 @@ mod tests {
                 last.set(sigma);
                 Ok(())
             };
-            denoise_bayer(&mut mosaic.clone(), &layout, detail, &infer, None, &|_| {}).unwrap();
+            denoise_bayer(
+                &mut mosaic.clone(),
+                &layout,
+                detail,
+                true,
+                &infer,
+                None,
+                &|_| {},
+            )
+            .unwrap();
             last.get()
         };
         assert!(last_sigma(1.0) < last_sigma(0.7) && last_sigma(0.7) < last_sigma(0.0));
@@ -791,7 +844,16 @@ mod tests {
                 }
                 Ok(())
             };
-            denoise_bayer(&mut mosaic, &layout, 0.7, &average, Some(&mapped), &|_| {}).unwrap();
+            denoise_bayer(
+                &mut mosaic,
+                &layout,
+                0.7,
+                true,
+                &average,
+                Some(&mapped),
+                &|_| {},
+            )
+            .unwrap();
             for (x, y) in [(100, 100), (101, 100), (100, 101), (101, 101)] {
                 let electrons = (f64::from(mosaic[y * 700 + x]) - 512.0) / GAIN;
                 assert!((electrons / level(x, y) - 1.0).abs() < 0.03, "{electrons}");

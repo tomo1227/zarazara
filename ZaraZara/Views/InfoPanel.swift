@@ -60,6 +60,10 @@ private struct TuningRows: View {
     if tuning.algorithm.usesNoiseSigma, let sigma = tuning.manualNoiseSigma {
       value("Noise sigma", sigma)
     }
+    LabeledContent("Edge protection") {
+      Text(tuning.protectsEdges ? "On" : "Off")
+    }
+    value("Sharpness", tuning.sharpness)
   }
 
   private func value(_ title: LocalizedStringKey, _ value: Double) -> some View {

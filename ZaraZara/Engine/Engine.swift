@@ -167,7 +167,7 @@ struct PhotoBuffer: Sendable {
 }
 
 enum Engine {
-  /// Runs the synchronous Rust denoiser. Call from a background executor;
+  /// Denoises a photo and then sharpens its edges. Call from a background executor;
   /// it can take seconds to minutes depending on algorithm and image size.
   /// `progress` receives a fraction in `0...1` from the denoising thread.
   /// `rawFile` is the file `input` was developed from, if it is a RAW file,
@@ -178,6 +178,27 @@ enum Engine {
     rawFile: URL? = nil,
     rawDecoder: CIRAWDecoderVersion? = nil,
     progress: (@Sendable (Double) -> Void)? = nil
+  ) throws -> PhotoBuffer {
+    var output = try removeNoise(
+      from: input, settings: settings, rawFile: rawFile, rawDecoder: rawDecoder,
+      progress: progress)
+    try sharpen(&output, amount: settings.sharpness)
+    return output
+  }
+
+  /// Sharpens edges in place, and leaves areas that only hold noise alone.
+  static func sharpen(_ photo: inout PhotoBuffer, amount: Double) throws {
+    guard amount > 0 else { return }
+    let (width, height) = (photo.width, photo.height)
+    try check(
+      photo.pixels.withUnsafeMutableBufferPointer {
+        zarazara_sharpen_rgba16($0.baseAddress, $0.count, width, height, Float(amount))
+      })
+  }
+
+  private static func removeNoise(
+    from input: PhotoBuffer, settings: Tuning, rawFile: URL?,
+    rawDecoder: CIRAWDecoderVersion?, progress: (@Sendable (Double) -> Void)?
   ) throws -> PhotoBuffer {
     if settings.algorithm.needsRAW {
       guard let rawFile else { throw RawMosaic.unsupported }
@@ -191,7 +212,8 @@ enum Engine {
       chroma_strength: Float(settings.chromaStrength),
       detail_preservation: Float(settings.detailPreservation),
       noise_sigma: settings.algorithm.usesNoiseSigma
-        ? settings.manualNoiseSigma.map(Float.init) ?? -1.0 : -1.0
+        ? settings.manualNoiseSigma.map(Float.init) ?? -1.0 : -1.0,
+      protects_edges: settings.protectsEdges
     )
     let network = try settings.algorithm.makeNetwork(side: Int(ZARAZARA_NETWORK_TILE_SIDE))
     var output = [UInt16](repeating: 0, count: input.sampleCount)

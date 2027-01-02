@@ -108,8 +108,9 @@ extension Engine {
       white: mosaic.white)
     let status = values.withUnsafeMutableBufferPointer { buffer in
       zarazara_denoise_bayer16(
-        buffer.baseAddress, buffer.count, layout, Float(settings.detailPreservation), runNetwork,
-        mapNetwork == nil ? nil : runMapNetwork, reportProgress, context.toOpaque())
+        buffer.baseAddress, buffer.count, layout, Float(settings.detailPreservation),
+        settings.protectsEdges, runNetwork, mapNetwork == nil ? nil : runMapNetwork, reportProgress,
+        context.toOpaque())
     }
     try check(status)
   }

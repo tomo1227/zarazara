@@ -1,6 +1,8 @@
 //! CPU-based denoising of display-referred RGB images, and of Bayer mosaics
 //! with a network evaluated by the caller.
 
+use protect::Restoration;
+use rayon::prelude::*;
 use std::borrow::Cow;
 use std::fmt;
 
@@ -11,11 +13,14 @@ mod median;
 mod multiscale;
 mod network;
 mod non_local_means;
+mod protect;
+mod sharpen;
 mod total_variation;
 mod wavelet;
 
 pub use bayer::{Bayer, MAP_TILE_SIDE, MapNetwork, denoise_bayer};
 pub use network::{NetworkFn, NoiseInput, TILE_MARGIN, TILE_SIDE};
+pub use sharpen::sharpen;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Algorithm {
@@ -35,6 +40,8 @@ pub struct Settings {
     /// Standard deviation in normalized image values; `None` estimates it from the image.
     /// A manual value applies to each component at full resolution; median ignores it.
     pub noise_sigma: Option<f32>,
+    /// Whether to return to edges what denoising removed from them.
+    pub protect_edges: bool,
 }
 
 impl Default for Settings {
@@ -45,6 +52,7 @@ impl Default for Settings {
             chroma_strength: 0.9,
             detail_preservation: 0.7,
             noise_sigma: None,
+            protect_edges: false,
         }
     }
 }
@@ -196,6 +204,47 @@ fn estimate_sigma(
     Some(sigma)
 }
 
+/// Denoises with `run`, and protects edges if the settings say so.
+fn protected(
+    image: &Image,
+    settings: &Settings,
+    restoration: Restoration,
+    run: impl Fn(&Settings) -> Result<Image, Error>,
+) -> Result<Image, Error> {
+    if !settings.protect_edges || settings.luminance_strength == 0.0 {
+        return run(settings);
+    }
+    // The edges are found in the fully denoised photo, so that is mixed with
+    // the original only afterwards. Components without strength stay as is.
+    let mut result = run(&Settings {
+        luminance_strength: 1.0,
+        chroma_strength: settings.chroma_strength.ceil(),
+        ..*settings
+    })?;
+    let changes = restoration.changes(&result, image);
+    let strength = [
+        settings.luminance_strength,
+        settings.chroma_strength,
+        settings.chroma_strength,
+    ];
+    result
+        .pixels
+        .par_iter_mut()
+        .zip(&image.pixels)
+        .zip(changes)
+        .for_each(|((pixel, original), change)| {
+            if original[3] == 0.0 {
+                return;
+            }
+            let before = components(*original);
+            let mut after = components(*pixel);
+            after[0] += change;
+            let mixed = std::array::from_fn(|c| before[c] + (after[c] - before[c]) * strength[c]);
+            *pixel = rgb(mixed, original[3]);
+        });
+    Ok(result)
+}
+
 /// Denoise a single image deterministically using a CPU spatial filter.
 pub fn denoise(image: &Image, settings: &Settings) -> Result<Image, Error> {
     denoise_with_progress(image, settings, &|_| {})
@@ -218,7 +267,9 @@ pub fn denoise_with_progress(
     if settings.algorithm == Algorithm::Median {
         // Only coarse levels use the estimate; without one they are left alone.
         let sigma = estimate_noise_components(image, 3).unwrap_or_default();
-        return multiscale::denoise(image, settings, sigma, &median::Median, progress);
+        return protected(image, settings, Restoration::FULL, |settings| {
+            multiscale::denoise(image, settings, sigma, &median::Median, progress)
+        });
     }
     let sigma = match settings.noise_sigma {
         Some(sigma) => [sigma; 3],
@@ -232,44 +283,50 @@ pub fn denoise_with_progress(
             return Ok(image.clone());
         }
     }
-    match settings.algorithm {
-        Algorithm::Median => unreachable!("handled above"),
-        Algorithm::Bilateral => {
-            let kernel = bilateral::Bilateral {
-                detail_preservation,
-            };
-            multiscale::denoise(image, settings, sigma, &kernel, progress)
-        }
-        Algorithm::NonLocalMeans => {
-            let kernel = non_local_means::NonLocalMeans {
-                detail_preservation,
-            };
-            multiscale::denoise(image, settings, sigma, &kernel, progress)
-        }
-        Algorithm::Wavelet => {
-            let kernel = wavelet::Wavelet {
-                detail_preservation,
-            };
-            multiscale::denoise(image, settings, sigma, &kernel, progress)
-        }
-        Algorithm::Bm3d => {
-            if image.width < 8 || image.height < 8 {
-                return Err(Error(
-                    "BM3D requires an image at least 8 by 8 pixels".into(),
-                ));
+    let restoration = match settings.algorithm {
+        Algorithm::Bm3d => Restoration::PARTIAL,
+        _ => Restoration::FULL,
+    };
+    protected(image, settings, restoration, |settings| {
+        match settings.algorithm {
+            Algorithm::Median => unreachable!("handled above"),
+            Algorithm::Bilateral => {
+                let kernel = bilateral::Bilateral {
+                    detail_preservation,
+                };
+                multiscale::denoise(image, settings, sigma, &kernel, progress)
             }
-            let kernel = bm3d::Bm3d {
-                detail_preservation,
-            };
-            multiscale::denoise(image, settings, sigma, &kernel, progress)
+            Algorithm::NonLocalMeans => {
+                let kernel = non_local_means::NonLocalMeans {
+                    detail_preservation,
+                };
+                multiscale::denoise(image, settings, sigma, &kernel, progress)
+            }
+            Algorithm::Wavelet => {
+                let kernel = wavelet::Wavelet {
+                    detail_preservation,
+                };
+                multiscale::denoise(image, settings, sigma, &kernel, progress)
+            }
+            Algorithm::Bm3d => {
+                if image.width < 8 || image.height < 8 {
+                    return Err(Error(
+                        "BM3D requires an image at least 8 by 8 pixels".into(),
+                    ));
+                }
+                let kernel = bm3d::Bm3d {
+                    detail_preservation,
+                };
+                multiscale::denoise(image, settings, sigma, &kernel, progress)
+            }
+            Algorithm::TotalVariation => {
+                let kernel = total_variation::TotalVariation {
+                    detail_preservation,
+                };
+                multiscale::denoise(image, settings, sigma, &kernel, progress)
+            }
         }
-        Algorithm::TotalVariation => {
-            let kernel = total_variation::TotalVariation {
-                detail_preservation,
-            };
-            multiscale::denoise(image, settings, sigma, &kernel, progress)
-        }
-    }
+    })
 }
 
 /// Denoise with a neural network evaluated by the caller, for example on a GPU.
@@ -301,5 +358,7 @@ pub fn denoise_with_network(
         noise_input,
         detail_preservation: settings.detail_preservation,
     };
-    multiscale::denoise(image, settings, sigma, &kernel, progress)
+    protected(image, settings, Restoration::PARTIAL, |settings| {
+        multiscale::denoise(image, settings, sigma, &kernel, progress)
+    })
 }

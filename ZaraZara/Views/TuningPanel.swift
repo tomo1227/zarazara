@@ -62,6 +62,17 @@ struct TuningPanel: View {
       if tuningModel.value.algorithm.usesNoiseSigma {
         noiseSection
       }
+      Section {
+        Toggle("Edge protection", isOn: $tuning.value.protectsEdges)
+      } footer: {
+        Text("Finds edges despite the noise and keeps denoising from softening them.")
+      }
+      Section {
+        strengthSlider(
+          "Sharpness", value: $tuning.value.sharpness, default: Tuning().sharpness)
+      } footer: {
+        Text("Sharpens edges after denoising. DNG files are saved without it.")
+      }
     }
     .formStyle(.grouped)
     // Covers the end of the form instead of taking space from the photo.

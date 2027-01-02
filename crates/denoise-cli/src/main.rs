@@ -101,6 +101,7 @@ fn settings(args: &Args) -> Settings {
             .detail_preservation
             .unwrap_or(defaults.detail_preservation),
         noise_sigma: args.noise_sigma,
+        protect_edges: false,
     }
 }
 

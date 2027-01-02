@@ -496,6 +496,22 @@
         }
       }
     },
+    "Edge protection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edge protection"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輪郭保護"
+          }
+        }
+      }
+    },
     "Edge-preserving regularization. May flatten fine texture." : {
       "localizations" : {
         "en" : {
@@ -559,6 +575,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "絞り込み"
+          }
+        }
+      }
+    },
+    "Finds edges despite the noise and keeps denoising from softening them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds edges despite the noise and keeps denoising from softening them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノイズの中から輪郭を見つけ、ノイズ除去でぼけないようにします。"
           }
         }
       }
@@ -767,6 +799,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ライセンス"
+          }
+        }
+      }
+    },
+    "Sharpens edges after denoising. DNG files are saved without it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharpens edges after denoising. DNG files are saved without it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノイズ除去の後に輪郭をくっきりさせます。DNGファイルには反映されません。"
+          }
+        }
+      }
+    },
+    "Sharpness" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sharpness"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャープ"
           }
         }
       }
