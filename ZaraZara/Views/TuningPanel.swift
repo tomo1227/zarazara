@@ -72,8 +72,9 @@ struct TuningPanel: View {
 
   /// Leaves out what the photo cannot use, except for the current choice.
   private var algorithms: [DenoiseAlgorithm] {
-    DenoiseAlgorithm.allCases.filter {
-      !$0.needsRAW || offersRAW ?? (processor.source?.isRAW != false) || $0 == tuningModel.value.algorithm
+    let offersRAW = offersRAW ?? (processor.source?.isRAW != false)
+    return DenoiseAlgorithm.allCases.filter {
+      !$0.needsRAW || offersRAW || $0 == tuningModel.value.algorithm
     }
   }
 

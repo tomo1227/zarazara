@@ -74,13 +74,13 @@ struct PhotoGrid: View {
             toggle(photo.id)
           }
           .aspectRatio(1, contentMode: .fit)
-            #if os(macOS)
-              .overlay {
-                Rectangle()
-                .strokeBorder(Color.accentColor, lineWidth: photo.id == markedID ? 4 : 0)
-                .allowsHitTesting(false)
-              }
-            #endif
+          #if os(macOS)
+            .overlay {
+              Rectangle()
+              .strokeBorder(Color.accentColor, lineWidth: photo.id == markedID ? 4 : 0)
+              .allowsHitTesting(false)
+            }
+          #endif
         }
       }
       .scrollTargetLayout()
