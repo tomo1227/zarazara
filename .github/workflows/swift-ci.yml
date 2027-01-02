@@ -31,6 +31,13 @@ jobs:
       - name: Check complexity
         run: make complex
 
+      # The Xcode project links these libraries but does not build them.
+      - name: Build Rust engine
+        run: |
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          cargo build --locked -p denoise-ffi \
+            --target aarch64-apple-ios --target aarch64-apple-ios-sim
+
       - name: Build
         run: make build
 
