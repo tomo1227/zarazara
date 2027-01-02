@@ -35,6 +35,20 @@ enum GridTileSize: String, CaseIterable, Identifiable {
     #endif
   }
 
+  /// What is written on the photos. Text styles are smaller on the Mac, where
+  /// larger photos leave room for larger text.
+  var captionFont: Font {
+    #if os(macOS)
+      switch self {
+      case .small: .subheadline
+      case .medium: .callout
+      case .large: .body
+      }
+    #else
+      .caption2
+    #endif
+  }
+
   /// The size to show when a pinch scales photos of this size.
   func magnified(by magnification: CGFloat) -> GridTileSize {
     let width = minimumWidth * max(magnification, 0.01)

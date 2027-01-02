@@ -6,7 +6,10 @@ struct PhotoDetailView: View {
   @Environment(PhotoProcessor.self) private var processor
   @Environment(TuningModel.self) private var tuning
   @Environment(ProStore.self) private var pro
-  @State private var exportItem: PhotoExportItem?
+  @AppStorage(ExportFormat.storageKey) private var format = ExportFormat.png
+  @AppStorage(ExportFormat.bitDepthKey) private var bitDepth = ExportFormat.defaultBitDepth
+  @State private var saver = PhotoSaver()
+  @State private var sharer = PhotoSharer()
   @State private var comparison = ComparisonState()
   @FocusState private var isPanelFocused: Bool
 
@@ -19,10 +22,8 @@ struct PhotoDetailView: View {
       .toolbar { toolbarContent }
       // Denoising again keeps the zoomed spot; another photo starts over.
       .onChange(of: library.selectedID) { comparison = ComparisonState() }
-      .sheet(item: $exportItem) { item in
-        ExportSheet(
-          buffer: item.buffer, format: item.format, propertiesPlist: item.propertiesPlist)
-      }
+      .photoSaving(saver)
+      .photoSharing(sharer)
       #if os(macOS)
         .background {
           OptionKeyReader {
@@ -55,34 +56,35 @@ struct PhotoDetailView: View {
         processor.process(with: tuning.value)
       }
       .disabled(!library.canProcess)
-      Menu("Export", systemImage: "square.and.arrow.up") {
-        Button("PNG (16-bit)") {
-          export(as: .png)
-        }
-        Button("JPEG (8-bit)") {
-          export(as: .jpeg)
-        }
-        if !pro.isPro {
-          Section { Text("Free exports left today: \(pro.freeExportsLeft())") }
-        }
-      }
-      .disabled(processor.result == nil)
+      SaveButton(saver: saver, hasRAW: processor.rawResult != nil, onSave: save)
+        .disabled(processor.result == nil || saver.phase == .saving)
+      ShareButton(isPreparing: sharer.isPreparing, onShare: share)
+        .disabled(processor.result == nil || sharer.isPreparing)
     }
   }
 
-  /// Exports the denoised photo; a sheet reports progress and offers sharing.
-  private func export(as format: ExportFormat) {
-    guard let result = processor.result, pro.unlockExport() else { return }
-    exportItem = PhotoExportItem(
-      buffer: result,
-      format: format,
-      propertiesPlist: processor.source?.metadataPlist)
+  private var denoisedPhoto: PhotoExport? {
+    processor.result.map {
+      let raw = processor.rawResult
+      let format = format.resolved(hasRAW: raw != nil)
+      return PhotoExport(
+        buffer: $0, format: format, bitDepth: format.resolvedBitDepth(bitDepth),
+        propertiesPlist: processor.source?.metadataPlist, raw: raw)
+    }
   }
-}
 
-private struct PhotoExportItem: Identifiable {
-  let id = UUID()
-  let buffer: PhotoBuffer
-  let format: ExportFormat
-  let propertiesPlist: Data?
+  /// The name of the selected photo without its extension.
+  private var exportName: String {
+    ((library.selected?.name ?? "ZaraZara") as NSString).deletingPathExtension
+  }
+
+  private func save() {
+    guard let denoisedPhoto else { return }
+    saver.save(denoisedPhoto, name: exportName, countingIn: pro)
+  }
+
+  private func share() {
+    guard let denoisedPhoto else { return }
+    sharer.share(denoisedPhoto, name: exportName, allowedBy: pro)
+  }
 }

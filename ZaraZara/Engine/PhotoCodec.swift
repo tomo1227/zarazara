@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import ImageIO
 import UniformTypeIdentifiers
 
@@ -8,6 +9,8 @@ enum PhotoCodec {
   /// big-endian unless told otherwise, while the engine reads native `UInt16`.
   private static let bitmapInfo =
     CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
+  private static let opaqueBitmapInfo =
+    CGImageAlphaInfo.noneSkipLast.rawValue | CGBitmapInfo.byteOrder16Little.rawValue
 
   /// Decode an image as 16-bpc straight-alpha sRGB RGBA, the engine's format.
   static func decode(data: Data) throws -> PhotoBuffer {
@@ -49,29 +52,89 @@ enum PhotoCodec {
     return PhotoBuffer(width: width, height: height, pixels: pixels)
   }
 
-  /// Encode back to PNG (16-bit capable) or JPEG (8-bit). When
+  static let psd = UTType("com.adobe.photoshop-image")!
+
+  /// Encode back to PNG, TIFF or PSD (8 or 16-bit), HEIC (8 or 10-bit) or JPEG (8-bit). When
   /// `propertiesPlist` is given, the original photo's metadata is inherited
   /// with the orientation forced to upright (1).
-  static func encodePNG(_ buffer: PhotoBuffer, propertiesPlist: Data? = nil) throws -> Data {
-    try encode(buffer, type: .png, propertiesPlist: propertiesPlist)
+  static func encodePNG(
+    _ buffer: PhotoBuffer, bitDepth: Int = 16, propertiesPlist: Data? = nil
+  ) throws -> Data {
+    try encode(buffer, type: .png, bitDepth: bitDepth, propertiesPlist: propertiesPlist)
   }
 
   static func encodeJPEG(_ buffer: PhotoBuffer, propertiesPlist: Data? = nil) throws -> Data {
-    try encode(buffer, type: .jpeg, propertiesPlist: propertiesPlist)
+    try encode(buffer, type: .jpeg, bitDepth: 16, propertiesPlist: propertiesPlist)
+  }
+
+  /// Not compressed: that saves 5% at best, and some apps cannot read it.
+  static func encodeTIFF(
+    _ buffer: PhotoBuffer, bitDepth: Int = 16, propertiesPlist: Data? = nil
+  ) throws -> Data {
+    try encode(buffer, type: .tiff, bitDepth: bitDepth, propertiesPlist: propertiesPlist)
+  }
+
+  /// One flat image, without layers.
+  static func encodePSD(
+    _ buffer: PhotoBuffer, bitDepth: Int = 16, propertiesPlist: Data? = nil
+  ) throws -> Data {
+    try encode(buffer, type: psd, bitDepth: bitDepth, propertiesPlist: propertiesPlist)
+  }
+
+  static func encodeHEIC(
+    _ buffer: PhotoBuffer, bitDepth: Int = 10, propertiesPlist: Data? = nil
+  ) throws -> Data {
+    let image = CIImage(cgImage: try exportImage(buffer, bitDepth: bitDepth))
+      .settingProperties(exportProperties(from: propertiesPlist) ?? [:])
+    let quality = CIImageRepresentationOption(
+      rawValue: kCGImageDestinationLossyCompressionQuality as String)
+    let context = CIContext(options: [.cacheIntermediates: false])
+    let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
+    if bitDepth > 8 {
+      return try context.heif10Representation(
+        of: image, colorSpace: colorSpace, options: [quality: 0.9])
+    }
+    guard
+      let data = context.heifRepresentation(
+        of: image, format: .RGBA8, colorSpace: colorSpace, options: [quality: 0.9])
+    else {
+      throw EngineError.processing(String(localized: "The photo could not be written."))
+    }
+    return data
+  }
+
+  /// Without an alpha channel, which would make the files larger, unless the
+  /// photo is transparent somewhere.
+  private static func exportImage(_ buffer: PhotoBuffer, bitDepth: Int) throws -> CGImage {
+    var pixels = buffer.pixels
+    let isOpaque = pixels.withUnsafeBufferPointer { samples in
+      stride(from: 3, to: samples.count, by: 4).allSatisfy { samples[$0] == .max }
+    }
+    let image = makeContext(
+      width: buffer.width, height: buffer.height, pixels: &pixels, isOpaque: isOpaque)?
+      .makeImage()
+    guard let image = bitDepth > 8 ? image : image.flatMap(eightBit) else {
+      throw EngineError.processing(
+        String(localized: "The denoised photo could not be prepared for export."))
+    }
+    return image
+  }
+
+  private static func eightBit(_ image: CGImage) -> CGImage? {
+    let context = CGContext(
+      data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: image.alphaInfo.rawValue)
+    context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return context?.makeImage()
   }
 
   private static func encode(
     _ buffer: PhotoBuffer,
     type: UTType,
+    bitDepth: Int,
     propertiesPlist: Data?
   ) throws -> Data {
-    var pixels = buffer.pixels
-    let image = makeContext(width: buffer.width, height: buffer.height, pixels: &pixels)?
-      .makeImage()
-    guard let image else {
-      throw EngineError.processing(
-        String(localized: "The denoised photo could not be prepared for export."))
-    }
+    let image = try exportImage(buffer, bitDepth: bitDepth)
     let data = NSMutableData()
     guard
       let destination = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
@@ -79,7 +142,15 @@ enum PhotoCodec {
       throw EngineError.processing(
         String(localized: "The export destination could not be created."))
     }
-    CGImageDestinationAddImage(destination, image, exportProperties(from: propertiesPlist))
+    var properties = exportProperties(from: propertiesPlist)
+    if type == .tiff {
+      // The original may name a compression that does not suit the pixels.
+      var tiff = properties?[kCGImagePropertyTIFFDictionary as String] as? [String: Any] ?? [:]
+      tiff[kCGImagePropertyTIFFCompression as String] = 1
+      properties = properties ?? [:]
+      properties?[kCGImagePropertyTIFFDictionary as String] = tiff
+    }
+    CGImageDestinationAddImage(destination, image, properties as CFDictionary?)
     guard CGImageDestinationFinalize(destination) else {
       throw EngineError.processing(String(localized: "The photo could not be written."))
     }
@@ -88,7 +159,7 @@ enum PhotoCodec {
 
   /// Restores serialized photo metadata for export. Pixels are written
   /// upright, so the stored orientation is forced to 1.
-  private static func exportProperties(from plist: Data?) -> CFDictionary? {
+  private static func exportProperties(from plist: Data?) -> [String: Any]? {
     guard let plist,
       var properties = try? PropertyListSerialization.propertyList(
         from: plist, options: [], format: nil) as? [String: Any]
@@ -98,13 +169,14 @@ enum PhotoCodec {
       tiff[kCGImagePropertyTIFFOrientation as String] = 1
       properties[kCGImagePropertyTIFFDictionary as String] = tiff
     }
-    return properties as CFDictionary
+    return properties
   }
 
   static func makeContext(
     width: Int,
     height: Int,
-    pixels: inout [UInt16]
+    pixels: inout [UInt16],
+    isOpaque: Bool = false
   ) -> CGContext? {
     pixels.withUnsafeBytes { raw in
       CGContext(
@@ -114,7 +186,7 @@ enum PhotoCodec {
         bitsPerComponent: 16,
         bytesPerRow: width * 8,
         space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: bitmapInfo
+        bitmapInfo: isOpaque ? opaqueBitmapInfo : bitmapInfo
       )
     }
   }

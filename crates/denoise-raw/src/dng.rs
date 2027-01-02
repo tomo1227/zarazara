@@ -81,6 +81,12 @@ pub fn to_dng(bytes: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
     let model = raw.model().into_owned();
     let exposure = [raw.shutter(), raw.aperture(), raw.focal_len()].map(rational);
     let iso = raw.iso_speed();
+    // In local time, like cameras write it. Without a date LibRaw has 0.
+    let date = raw
+        .datetime()
+        .filter(|date| date.timestamp() > 0)
+        .map(|date| date.format("%Y:%m:%d %H:%M:%S").to_string());
+    let lens = raw.lens_info().lens_name;
 
     let data = raw.as_mut();
     let sizes = data.rawdata.sizes;
@@ -200,18 +206,20 @@ pub fn to_dng(bytes: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
         file.extend(row[left..left + width].iter().flat_map(|v| v.to_le_bytes()));
     }
     let [shutter, aperture, focal_length] = exposure;
-    let exif = append_directory(
-        &mut file,
-        &[
-            (33434, Value::Rationals(vec![shutter])),
-            (33437, Value::Rationals(vec![aperture])),
-            // Too small for the highest ISO, which the next two tags hold.
-            (34855, Value::Shorts(vec![iso.min(65535) as u16])),
-            (34864, Value::Shorts(vec![2])),
-            (34866, Value::Longs(vec![iso])),
-            (37386, Value::Rationals(vec![focal_length])),
-        ],
-    )?;
+    let mut exif = vec![
+        (33434, Value::Rationals(vec![shutter])),
+        (33437, Value::Rationals(vec![aperture])),
+        // Too small for the highest ISO, which the next two tags hold.
+        (34855, Value::Shorts(vec![iso.min(65535) as u16])),
+        (34864, Value::Shorts(vec![2])),
+        (34866, Value::Longs(vec![iso])),
+    ];
+    exif.extend(date.map(|date| (36867, Value::Text(date))));
+    exif.push((37386, Value::Rationals(vec![focal_length])));
+    if !lens.is_empty() {
+        exif.push((42036, Value::Text(lens)));
+    }
+    let exif = append_directory(&mut file, &exif)?;
     let directory = append_directory(
         &mut file,
         &[

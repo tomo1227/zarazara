@@ -59,11 +59,12 @@ final class ProStoreTests: XCTestCase {
       _ = try makeSession()
     }
 
-    private func wait(for store: ProStore, toBePro isPro: Bool) async throws {
+    private func wait(
+      for store: ProStore, toBePro isPro: Bool, refreshing: Bool
+    ) async throws {
       for _ in 0..<150 where store.isPro != isPro {
         try await Task.sleep(for: .milliseconds(100))
-        // As when the app becomes active; running out is not announced.
-        if !isPro { await store.refresh() }
+        if refreshing { await store.refresh() }
       }
       XCTAssertEqual(store.isPro, isPro)
     }
@@ -82,26 +83,26 @@ final class ProStoreTests: XCTestCase {
       let observation = Task { await store.observeTransactions() }
       defer { observation.cancel() }
       let transaction = try await session.buyProduct(identifier: ProStore.productIDs[0])
-      try await wait(for: store, toBePro: true)
+      try await wait(for: store, toBePro: true, refreshing: false)
       XCTAssertFalse(store.isPaywallShown)
       XCTAssertTrue(store.unlock(.yond))
       store.recordExport()
       XCTAssertEqual(store.freeExportsLeft(), ProStore.freeExportsPerDay)
 
       try session.refundTransaction(identifier: UInt(transaction.id))
-      try await wait(for: store, toBePro: false)
+      try await wait(for: store, toBePro: false, refreshing: true)
       XCTAssertFalse(store.unlock(.yond))
     }
 
     func testProEndsWhenTheSubscriptionRunsOut() async throws {
       let session = try makeSession()
-      session.timeRate = .oneRenewalEveryTwoSeconds
       let store = ProStore(defaults: try makeDefaults())
-      let transaction = try await session.buyProduct(identifier: ProStore.productIDs[1])
-      try session.disableAutoRenewForTransaction(identifier: UInt(transaction.id))
-      await store.refresh()
-      XCTAssertTrue(store.isPro)
-      try await wait(for: store, toBePro: false)
+      try await session.buyProduct(identifier: ProStore.productIDs[1])
+      // As when the app becomes active; running out is not announced.
+      try await wait(for: store, toBePro: true, refreshing: true)
+      // Instead of a short period, which a slow machine may miss entirely.
+      try session.expireSubscription(productIdentifier: ProStore.productIDs[1])
+      try await wait(for: store, toBePro: false, refreshing: true)
     }
   #endif
 }

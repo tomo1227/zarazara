@@ -75,8 +75,8 @@ final class PhotoProcessor {
   private var fileURL: URL?
   /// Called when a denoise run ends with a result or an error.
   @ObservationIgnored var onFinish: (() -> Void)?
-  /// Whether ``result`` was made since the photo was loaded.
-  private(set) var hasUnsavedResult = false
+  /// Identifies ``result`` until it is on disk.
+  private(set) var unsavedResultID: UUID?
 
   var canProcess: Bool {
     switch phase {
@@ -118,6 +118,14 @@ final class PhotoProcessor {
   var denoised: DenoisedPhoto? {
     guard let result, let resultTuning, let elapsedSeconds else { return nil }
     return DenoisedPhoto(buffer: result, tuning: resultTuning, seconds: elapsedSeconds)
+  }
+
+  /// What a DNG file of the result is made from, if that is possible.
+  var rawResult: RawResult? {
+    guard result != nil, let resultTuning, let fileURL, source?.isRAW == true,
+      RawConverter.canExport(fileURL, algorithm: resultTuning.algorithm)
+    else { return nil }
+    return RawResult(file: fileURL, tuning: resultTuning)
   }
 
   /// Loads a photo through ``PhotoLoader``, with its earlier result if there
@@ -212,7 +220,7 @@ final class PhotoProcessor {
         convertedImage = converted
         resultTuning = tuning
         elapsedSeconds = seconds
-        hasUnsavedResult = true
+        unsavedResultID = UUID()
         phase = .done
         onFinish?()
       } catch is CancellationError {
@@ -222,6 +230,11 @@ final class PhotoProcessor {
         onFinish?()
       }
     }
+  }
+
+  /// Ignored if there is a newer result by now.
+  func markSaved(_ id: UUID) {
+    if unsavedResultID == id { unsavedResultID = nil }
   }
 
   /// Returns when the current load or denoise run has ended.
@@ -261,7 +274,7 @@ final class PhotoProcessor {
     resultImage = nil
     resultTuning = nil
     elapsedSeconds = nil
-    hasUnsavedResult = false
+    unsavedResultID = nil
     progress = 0
   }
 }

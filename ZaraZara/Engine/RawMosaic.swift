@@ -13,6 +13,11 @@ struct RawMosaic {
   /// Black level of the 2x2 block in row-major order.
   let black: [Float]
   let white: Float
+  /// The sensor values of a gray surface, relative to green. Only DNG files
+  /// have them.
+  private(set) var neutral = SIMD3<Float>(repeating: 1)
+  /// Checksums of the sensor values, which DNG files may have.
+  private var digests: [Range<Int>] = []
   /// Where the rows are in the file, in order.
   private let strips: [Range<Int>]
   private let isLittleEndian: Bool
@@ -30,6 +35,12 @@ struct RawMosaic {
       throw Self.unsupported
     }
     self = largest
+    digests = file.digests
+    if let values = file.directories.compactMap({ $0[Tag.asShotNeutral] }).first,
+      values.count == 3, values.allSatisfy({ $0 > 0 })
+    {
+      neutral = SIMD3(Float(values[0] / values[1]), 1, Float(values[2] / values[1]))
+    }
   }
 
   private init(directory: TIFFFile.Directory, file: TIFFFile) throws {
@@ -112,6 +123,13 @@ struct RawMosaic {
         position += strip.count
       }
     }
+    // Zeros mean that there is no checksum. The old one would make other apps
+    // report a damaged file.
+    for digest in digests {
+      data.replaceSubrange(
+        data.startIndex + digest.lowerBound..<data.startIndex + digest.upperBound,
+        with: Data(count: digest.count))
+    }
   }
 
   private enum Tag {
@@ -130,6 +148,7 @@ struct RawMosaic {
     static let blackLevelSize: UInt16 = 50713
     static let blackLevel: UInt16 = 50714
     static let whiteLevel: UInt16 = 50717
+    static let asShotNeutral: UInt16 = 50728
     static let activeArea: UInt16 = 50829
   }
 }
@@ -141,6 +160,7 @@ private struct TIFFFile {
   let data: Data
   let isLittleEndian: Bool
   private(set) var directories: [Directory] = []
+  private(set) var digests: [Range<Int>] = []
 
   init(data: Data) throws {
     self.data = data
@@ -154,6 +174,7 @@ private struct TIFFFile {
     while let offset = pending.popLast(), directories.count < 32 {
       guard offset > 0, let (directory, next) = try? directory(at: offset) else { continue }
       directories.append(directory)
+      digests += try self.digests(inDirectoryAt: offset)
       pending.append(next)
       pending += (directory[330] ?? []).map { Int($0) }
     }
@@ -175,6 +196,19 @@ private struct TIFFFile {
       if let values = try values(ofEntryAt: entry) { directory[tag] = values }
     }
     return (directory, try integer(at: offset + 2 + count * 12, size: 4))
+  }
+
+  /// Where RawImageDigest and NewRawImageDigest are, 16 bytes each.
+  private func digests(inDirectoryAt offset: Int) throws -> [Range<Int>] {
+    try (0..<integer(at: offset, size: 2)).compactMap { index in
+      let entry = offset + 2 + index * 12
+      guard try [50972, 51111].contains(integer(at: entry, size: 2)),
+        try integer(at: entry + 4, size: 4) == 16
+      else { return nil }
+      let start = try integer(at: entry + 8, size: 4)
+      guard start + 16 <= data.count else { return nil }
+      return start..<start + 16
+    }
   }
 
   /// `nil` for types that no tag of interest uses, and for long lists.

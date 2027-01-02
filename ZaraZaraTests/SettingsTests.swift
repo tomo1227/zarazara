@@ -385,6 +385,39 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(first.isDenoised)
   }
 
+  /// The photo stays open, as when the app quits without going back.
+  @MainActor
+  func testTheLastResultSurvivesARelaunch() async throws {
+    let (library, store) = try await makeLibrary()
+    let photo = library.photos[1]
+    library.select(photo.id)
+    try await wait("loaded") { library.canProcess }
+    for algorithm in [DenoiseAlgorithm.bilateral, .median] {
+      photo.processor.process(with: Tuning(algorithm: algorithm))
+      await photo.processor.waitUntilSettled()
+    }
+    try await wait("saved") { photo.processor.unsavedResultID == nil }
+    let expected = try XCTUnwrap(photo.processor.result)
+    let files = { try FileManager.default.contentsOfDirectory(atPath: store.results.path) }
+    XCTAssertEqual(try files(), ["\(photo.id).result"])
+
+    // Left behind by a crash, by a removed photo and by a full disk.
+    for name in ["x.unfinished", "gone.result", "\(library.photos[0].id).result"] {
+      try Data([9, 0, 0, 0, 1]).write(to: store.results.appending(component: name))
+    }
+    let relaunched = PhotoLibrary(store: store)
+    await relaunched.restore()
+    XCTAssertEqual(relaunched.photos.map(\.isDenoised), [false, true, false])
+    XCTAssertEqual(try files().count, 2)
+    relaunched.select(photo.id)
+    try await wait("restored") { relaunched.processor.phase == .done }
+    XCTAssertEqual(relaunched.processor.result?.pixels, expected.pixels)
+    XCTAssertEqual(relaunched.processor.resultTuning?.algorithm, .median)
+
+    relaunched.removePhotos(Set(relaunched.photos.map(\.id)))
+    XCTAssertEqual(try files(), [])
+  }
+
   func testPinchingChangesTheSizeInTheGrid() {
     XCTAssertEqual(GridTileSize.medium.magnified(by: 1.1), .medium)
     XCTAssertEqual(GridTileSize.medium.magnified(by: 1.5), .large)

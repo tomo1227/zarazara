@@ -10,9 +10,11 @@ struct SelectionBar: View {
   var body: some View {
     GlassEffectContainer {
       HStack {
-        Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
-          .disabled(count == 0)
-          .help("Removes the chosen photos from ZaraZara")
+        Button(role: .destructive, action: onRemove) {
+          icon("Remove", systemImage: "trash", color: count == 0 ? .secondary.opacity(0.5) : .red)
+        }
+        .disabled(count == 0)
+        .help("Removes the chosen photos from ZaraZara")
         Spacer()
         Text("\(count) selected")
           .font(.subheadline.weight(.semibold))
@@ -23,9 +25,13 @@ struct SelectionBar: View {
           .padding(.vertical, 10)
           .glassEffect()
         Spacer()
-        Button("Denoise", systemImage: "wand.and.stars", action: onDenoise)
-          .disabled(!canDenoise)
-          .help("Denoises the chosen photos")
+        Button(action: onDenoise) {
+          icon(
+            "Denoise", systemImage: "wand.and.stars",
+            color: canDenoise ? .primary : .secondary.opacity(0.5))
+        }
+        .disabled(!canDenoise)
+        .help("Denoises the chosen photos")
       }
       .labelStyle(.iconOnly)
       .buttonStyle(.glass)
@@ -35,5 +41,15 @@ struct SelectionBar: View {
     .frame(maxWidth: 420)
     .padding(.horizontal, 20)
     .padding(.vertical, 8)
+  }
+
+  private func icon(_ title: LocalizedStringKey, systemImage: String, color: Color) -> some View {
+    Label(title, systemImage: systemImage)
+      .foregroundStyle(color)
+      #if os(macOS)
+        // Large controls are much smaller on the Mac than on the iPhone.
+        .font(.title2.weight(.medium))
+        .frame(width: 36, height: 36)
+      #endif
   }
 }

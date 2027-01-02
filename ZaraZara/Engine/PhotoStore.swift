@@ -16,8 +16,8 @@ struct DenoisedPhoto: Sendable {
   let seconds: Double
 }
 
-/// Keeps copies of the opened photos so they are back after a relaunch, and
-/// the results of photos that are not on screen until the app quits.
+/// Keeps copies of the opened photos and the last result of each, so they are
+/// back after a relaunch.
 ///
 /// Copies, not bookmarks: picked photos on iOS have no lasting URL, and on
 /// macOS the originals may be moved or deleted.
@@ -33,10 +33,12 @@ struct PhotoStore: Sendable {
     let seconds: Double
   }
 
-  static let app = PhotoStore(
-    directory: .applicationSupportDirectory
-      .appending(component: Bundle.main.bundleIdentifier ?? "ZaraZara"),
-    results: .temporaryDirectory.appending(component: "ZaraZara-Results"))
+  static let app: PhotoStore = {
+    let directory = URL.applicationSupportDirectory
+      .appending(component: Bundle.main.bundleIdentifier ?? "ZaraZara")
+    return PhotoStore(
+      directory: directory, results: directory.appending(component: "Results"))
+  }()
 
   /// Holds one folder per photo, named by its ID, and the manifest.
   let directory: URL
@@ -67,8 +69,7 @@ struct PhotoStore: Sendable {
 
   func remove(_ photo: StoredPhoto) {
     try? FileManager.default.removeItem(at: directory.appending(component: photo.id))
-    try? FileManager.default.removeItem(at: resultURL(photo.id, "json"))
-    try? FileManager.default.removeItem(at: resultURL(photo.id, "raw"))
+    try? FileManager.default.removeItem(at: resultURL(photo.id))
   }
 
   func saveOrder(_ ids: [String]) {
@@ -112,33 +113,50 @@ struct PhotoStore: Sendable {
 
   // MARK: Results
 
-  /// Writes the raw pixels: encoding 16-bit PNG would take seconds per photo.
+  /// Replaces the earlier result of the photo. The pixels are not compressed:
+  /// that takes half a minute per photo to save a third of the space.
   @concurrent
   func saveResult(_ result: DenoisedPhoto, for id: String) async throws {
     try FileManager.default.createDirectory(at: results, withIntermediateDirectories: true)
-    try result.buffer.pixels.withUnsafeBytes { bytes in
-      guard let base = bytes.baseAddress else { return }
-      try Data(
-        bytesNoCopy: UnsafeMutableRawPointer(mutating: base), count: bytes.count,
-        deallocator: .none
-      ).write(to: resultURL(id, "raw"), options: .atomic)
+    // Large, and can be made again from the photo.
+    var folder = results
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? folder.setResourceValues(values)
+
+    let info = try JSONEncoder().encode(
+      ResultInfo(
+        width: result.buffer.width, height: result.buffer.height, tuning: result.tuning,
+        seconds: result.seconds))
+    // The old result stays until the new one is complete.
+    let unfinished = results.appending(component: "\(UUID().uuidString).\(Self.unfinished)")
+    do {
+      try Data().write(to: unfinished)
+      let file = try FileHandle(forWritingTo: unfinished)
+      defer { try? file.close() }
+      try file.write(contentsOf: withUnsafeBytes(of: UInt32(info.count).littleEndian) { Data($0) })
+      try file.write(contentsOf: info)
+      try result.buffer.pixels.withUnsafeBytes { bytes in
+        guard let base = bytes.baseAddress else { return }
+        try file.write(
+          contentsOf: Data(
+            bytesNoCopy: UnsafeMutableRawPointer(mutating: base), count: bytes.count,
+            deallocator: .none))
+      }
+      guard rename(unfinished.path, resultURL(id).path) == 0 else {
+        throw CocoaError(.fileWriteUnknown)
+      }
+    } catch {
+      try? FileManager.default.removeItem(at: unfinished)
+      throw error
     }
-    let info = ResultInfo(
-      width: result.buffer.width, height: result.buffer.height, tuning: result.tuning,
-      seconds: result.seconds)
-    try JSONEncoder().encode(info).write(to: resultURL(id, "json"), options: .atomic)
   }
 
   func loadResult(for id: String) -> DenoisedPhoto? {
-    guard
-      let json = try? Data(contentsOf: resultURL(id, "json")),
-      let info = try? JSONDecoder().decode(ResultInfo.self, from: json),
-      let data = try? Data(contentsOf: resultURL(id, "raw"), options: .mappedIfSafe)
-    else { return nil }
+    guard let (info, data, start) = openResult(at: resultURL(id)) else { return nil }
     let count = info.width * info.height * 4
-    guard data.count == count * MemoryLayout<UInt16>.stride else { return nil }
     let pixels = [UInt16](unsafeUninitializedCapacity: count) { buffer, initialized in
-      _ = data.copyBytes(to: buffer)
+      _ = data.copyBytes(to: UnsafeMutableRawBufferPointer(buffer), from: start..<data.count)
       initialized = count
     }
     return DenoisedPhoto(
@@ -146,11 +164,43 @@ struct PhotoStore: Sendable {
       tuning: info.tuning, seconds: info.seconds)
   }
 
-  func removeAllResults() {
-    try? FileManager.default.removeItem(at: results)
+  /// The IDs of the photos that have a result. Deletes what an interrupted
+  /// save left behind and the results of photos that are gone.
+  func restoreResults() -> Set<String> {
+    let files =
+      (try? FileManager.default.contentsOfDirectory(
+        at: results, includingPropertiesForKeys: nil)) ?? []
+    var ids = Set<String>()
+    for file in files {
+      let id = file.deletingPathExtension().lastPathComponent
+      let hasPhoto = FileManager.default.fileExists(
+        atPath: directory.appending(component: id).path)
+      if file.pathExtension == Self.unfinished || !hasPhoto {
+        try? FileManager.default.removeItem(at: file)
+      } else if openResult(at: file) != nil {
+        ids.insert(id)
+      }
+    }
+    return ids
   }
 
-  private func resultURL(_ id: String, _ fileExtension: String) -> URL {
-    results.appending(component: "\(id).\(fileExtension)")
+  /// Reads the settings and finds the pixels, which are not loaded yet.
+  private func openResult(at url: URL) -> (info: ResultInfo, data: Data, pixels: Int)? {
+    let prefix = MemoryLayout<UInt32>.size
+    guard let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count > prefix
+    else { return nil }
+    let length = data.withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) }
+    let start = prefix + Int(length)
+    guard start <= data.count,
+      let info = try? JSONDecoder().decode(ResultInfo.self, from: data[prefix..<start]),
+      data.count - start == info.width * info.height * 4 * MemoryLayout<UInt16>.stride
+    else { return nil }
+    return (info, data, start)
+  }
+
+  private static let unfinished = "unfinished"
+
+  private func resultURL(_ id: String) -> URL {
+    results.appending(component: "\(id).result")
   }
 }
