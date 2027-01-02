@@ -12,6 +12,16 @@ final class LocalizationTests: XCTestCase {
     XCTAssertEqual(try localized("Choose photo", in: "en"), "Choose photo")
   }
 
+  func testManualIsBundledInBothLanguages() throws {
+    for (language, title) in [("ja", "ZaraZara ユーザーマニュアル"), ("en", "ZaraZara Manual")] {
+      let url = try XCTUnwrap(
+        Bundle.main.url(
+          forResource: "Manual", withExtension: "html", subdirectory: nil, localization: language))
+      XCTAssertTrue(
+        try String(contentsOf: url, encoding: .utf8).contains("<title>\(title)</title>"))
+    }
+  }
+
   private func localized(_ key: String, in language: String) throws -> String {
     let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
     let bundle = try XCTUnwrap(Bundle(path: path))
