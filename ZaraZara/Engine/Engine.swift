@@ -72,12 +72,12 @@ enum DenoiseAlgorithm: String, CaseIterable, Codable, Identifiable, Sendable {
     case .yond:
       String(
         localized:
-          "Neural network that cleans the sensor values before the photo is developed. For uncompressed Bayer RAW files. Runs on the GPU."
+          "Neural network that cleans the sensor values before the photo is developed. For Bayer RAW files. Runs on the GPU."
       )
     default:
       String(
         localized:
-          "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU."
+          "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For Bayer RAW files. Runs on the GPU."
       )
     }
   }

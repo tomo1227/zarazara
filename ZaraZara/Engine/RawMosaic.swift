@@ -23,9 +23,15 @@ struct RawMosaic {
   private let isLittleEndian: Bool
 
   static var unsupported: EngineError {
-    .processing(
-      String(
-        localized: "This algorithm needs an uncompressed Bayer RAW file, such as ARW or DNG."))
+    #if os(macOS)
+      // Compressed files are converted first.
+      .processing(
+        String(localized: "This algorithm needs a Bayer RAW file, such as ARW, CR3 or DNG."))
+    #else
+      .processing(
+        String(
+          localized: "This algorithm needs an uncompressed Bayer RAW file, such as ARW or DNG."))
+    #endif
   }
 
   init(data: Data) throws {

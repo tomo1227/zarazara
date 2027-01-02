@@ -73,6 +73,43 @@ fn rational(value: f32) -> Rational {
     )
 }
 
+/// The left, top, width and height that an ARW file recommends to show.
+/// LibRaw replaces them with the aspect ratio set in the camera.
+fn arw_crop(file: &[u8]) -> Option<[usize; 4]> {
+    let short = |at: usize| Some(u16::from_le_bytes(file.get(at..at + 2)?.try_into().ok()?));
+    let long = |at: usize| {
+        let bytes = file.get(at..at + 4)?.try_into().ok()?;
+        Some(u32::from_le_bytes(bytes) as usize)
+    };
+    if !file.starts_with(b"II*\0") {
+        return None;
+    }
+    // The values of a tag, which are all of type LONG.
+    let values = |directory: usize, tag: u16| {
+        let entry = (0..short(directory)? as usize)
+            .map(|index| directory + 2 + index * 12)
+            .find(|&entry| short(entry) == Some(tag))?;
+        let count = long(entry + 4)?;
+        if short(entry + 2)? != 4 || count > 16 {
+            return None;
+        }
+        let start = if count == 1 {
+            entry + 8
+        } else {
+            long(entry + 8)?
+        };
+        (0..count)
+            .map(|i| long(start + i * 4))
+            .collect::<Option<Vec<_>>>()
+    };
+    let directories = values(long(4)?, 330)?;
+    directories.into_iter().find_map(|directory| {
+        let origin: [usize; 2] = values(directory, 50719)?.try_into().ok()?;
+        let size: [usize; 2] = values(directory, 50720)?.try_into().ok()?;
+        Some([origin[0], origin[1], size[0], size[1]])
+    })
+}
+
 /// Converts the contents of a RAW file from a sensor with a Bayer pattern.
 pub fn to_dng(bytes: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
     let mut raw = rsraw::RawImage::open(bytes)?;
@@ -143,10 +180,14 @@ pub fn to_dng(bytes: &[u8]) -> Result<Vec<u8>, Box<dyn Error>> {
     // The camera leaves out a few pixels at the edges. A much smaller part is
     // the aspect ratio set in the camera, which Apple's decoder ignores too.
     let crop = &sizes.raw_inset_crops[0];
-    let crop_size = (crop.cwidth as usize, crop.cheight as usize);
-    let crop_origin = (crop.cleft as usize)
+    let crop = [crop.cleft, crop.ctop, crop.cwidth, crop.cheight].map(usize::from);
+    let is_arw = make.eq_ignore_ascii_case("sony") && data.rawdata.iparams.dng_version == 0;
+    let [crop_left, crop_top, crop_width, crop_height] =
+        is_arw.then(|| arw_crop(bytes)).flatten().unwrap_or(crop);
+    let crop_size = (crop_width, crop_height);
+    let crop_origin = crop_left
         .checked_sub(left)
-        .zip((crop.ctop as usize).checked_sub(top))
+        .zip(crop_top.checked_sub(top))
         .filter(|origin| origin.0 + crop_size.0 <= width && origin.1 + crop_size.1 <= height)
         .filter(|_| crop_size.0 * 50 >= width * 49 && crop_size.1 * 50 >= height * 49);
     let (crop_origin, crop_size) = match crop_origin {
@@ -293,6 +334,21 @@ mod tests {
             [2, 0, 2, 0, 6, 0, 0, 0, 10, 0, 0, 0]
         );
         assert_eq!(file[offset + 26..], [0; 4]);
+    }
+
+    #[test]
+    fn finds_the_recommended_crop_of_arw_files() {
+        let mut file = b"II*\0\0\0\0\0".to_vec();
+        let crop = [
+            (50719, Value::Longs(vec![12, 14])),
+            (50720, Value::Longs(vec![6000, 4000])),
+        ];
+        let sensor = append_directory(&mut file, &crop).unwrap();
+        let first = append_directory(&mut file, &[(330, Value::Longs(vec![sensor]))]).unwrap();
+        file[4..8].copy_from_slice(&first.to_le_bytes());
+        assert_eq!(arw_crop(&file), Some([12, 14, 6000, 4000]));
+        assert_eq!(arw_crop(&file[..file.len() - 8]), None);
+        assert_eq!(arw_crop(b"II*\0"), None);
     }
 
     #[test]

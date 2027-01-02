@@ -209,22 +209,26 @@ final class RawDenoiserTests: XCTestCase {
       XCTAssertEqual(exif?[lens] as? String, beforeExif?[lens] as? String)
     }
 
-    func testOnlyCR3IsConverted() {
-      func isNeeded(_ name: String, _ algorithm: DenoiseAlgorithm) -> Bool {
-        RawConverter.isNeeded(for: URL(filePath: "/tmp/\(name)"), algorithm: algorithm)
-      }
-      XCTAssertTrue(isNeeded("a.CR3", .yond))
-      XCTAssertTrue(isNeeded("a.cr3", .nonlocal))
-      XCTAssertFalse(isNeeded("a.cr3", .bm3d))
-      XCTAssertFalse(isNeeded("a.arw", .yond))
+    func testOnlyCompressedFilesAreConverted() throws {
+      let url = URL.temporaryDirectory.appending(component: "\(UUID().uuidString).arw")
+      defer { try? FileManager.default.removeItem(at: url) }
+      let values = [UInt16](repeating: 600, count: 24)
+      try makeRAW(width: 6, height: 4, values: values).write(to: url)
+      XCTAssertFalse(RawConverter.isNeeded(for: url, algorithm: .yond))
+      // What Sony cameras write for compressed ARW files.
+      try makeRAW(width: 6, height: 4, values: values, compression: 32767).write(to: url)
+      XCTAssertTrue(RawConverter.isNeeded(for: url, algorithm: .yond))
+      XCTAssertTrue(RawConverter.isNeeded(for: url, algorithm: .nonlocal))
+      XCTAssertFalse(RawConverter.isNeeded(for: url, algorithm: .bm3d))
       XCTAssertThrowsError(try RawConverter.dng(from: Data("not a RAW file".utf8)))
     }
 
-    /// Set `TEST_RUNNER_ZARAZARA_CR3_FIXTURE` to a noisy CR3 file.
+    /// Set `TEST_RUNNER_ZARAZARA_COMPRESSED_RAW_FIXTURE` to a noisy file, such
+    /// as CR3 or compressed ARW.
     @MainActor
-    func testCR3IsDenoised() async throws {
+    func testCompressedRAWIsDenoised() async throws {
       try XCTSkipUnless(DenoisingNetwork.isSupported, "MPSGraph needs a real GPU")
-      guard let path = ProcessInfo.processInfo.environment["ZARAZARA_CR3_FIXTURE"] else {
+      guard let path = ProcessInfo.processInfo.environment["ZARAZARA_COMPRESSED_RAW_FIXTURE"] else {
         throw XCTSkip("No sample photo")
       }
       let processor = PhotoProcessor()

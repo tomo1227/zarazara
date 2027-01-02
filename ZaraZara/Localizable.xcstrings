@@ -1864,18 +1864,34 @@
         }
       }
     },
-    "Neural network that cleans the sensor values before the photo is developed. For uncompressed Bayer RAW files. Runs on the GPU." : {
+    "Neural network that cleans the sensor values before the photo is developed. For Bayer RAW files. Runs on the GPU." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neural network that cleans the sensor values before the photo is developed. For uncompressed Bayer RAW files. Runs on the GPU."
+            "value" : "Neural network that cleans the sensor values before the photo is developed. For Bayer RAW files. Runs on the GPU."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現像前のセンサーの値からノイズを取り除くニューラルネットワークです。非圧縮のベイヤー配列のRAWで使えます。GPUで処理します。"
+            "value" : "現像前のセンサーの値からノイズを取り除くニューラルネットワークです。ベイヤー配列のRAWで使えます。GPUで処理します。"
+          }
+        }
+      }
+    },
+    "This algorithm needs a Bayer RAW file, such as ARW, CR3 or DNG." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This algorithm needs a Bayer RAW file, such as ARW, CR3 or DNG."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアルゴリズムには、ベイヤー配列のRAWファイル（ARW、CR3、DNGなど）が必要です。"
           }
         }
       }
@@ -1947,18 +1963,18 @@
         }
       }
     },
-    "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU." : {
+    "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For Bayer RAW files. Runs on the GPU." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For uncompressed Bayer RAW files. Runs on the GPU."
+            "value" : "Neural network that filters similar parts of the sensor image together. Slower than Pro RAW Denoise. For Bayer RAW files. Runs on the GPU."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "現像前の画像から似た部分を探し、まとめてノイズを取り除くニューラルネットワークです。YONDより時間がかかります。非圧縮のベイヤー配列のRAWで使えます。GPUで処理します。"
+            "value" : "現像前の画像から似た部分を探し、まとめてノイズを取り除くニューラルネットワークです。Pro RAW Denoiseより時間がかかります。ベイヤー配列のRAWで使えます。GPUで処理します。"
           }
         }
       }
