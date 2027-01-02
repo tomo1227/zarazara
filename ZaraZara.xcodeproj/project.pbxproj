@@ -24,7 +24,9 @@
 		AA0100012AAAAAF100000001 /* ProStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAAF300000001 /* ProStoreTests.swift */; };
 		AA0100012AAAAAF200000001 /* ProStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0200012AAAAAF300000001 /* ProStoreTests.swift */; };
 		AA0901012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */; };
+		AA0901012AAAAA0D00000001 /* LaunchAnimationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0D00000001 /* LaunchAnimationTests.swift */; };
 		AA0902012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */; };
+		AA0902012AAAAA0D00000001 /* LaunchAnimationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0903012AAAAA0D00000001 /* LaunchAnimationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,6 +62,7 @@
 		AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RawDenoiserTests.swift; sourceTree = "<group>"; };
 		AA0200012AAAAAF300000001 /* ProStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProStoreTests.swift; sourceTree = "<group>"; };
 		AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionKeyTapTests.swift; sourceTree = "<group>"; };
+		AA0903012AAAAA0D00000001 /* LaunchAnimationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAnimationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -119,6 +122,7 @@
 				AA0200012AAAAAE300000001 /* RawDenoiserTests.swift */,
 				AA0200012AAAAAF300000001 /* ProStoreTests.swift */,
 				AA0903012AAAAA0C00000001 /* OptionKeyTapTests.swift */,
+				AA0903012AAAAA0D00000001 /* LaunchAnimationTests.swift */,
 				AA0200012AAAAA5C00000001 /* LocalizationTests.swift */,
 				AA0200012AAAAA1700000001 /* PhotoLoaderTests.swift */,
 			);
@@ -331,6 +335,7 @@
 				AA0100012AAAAAE100000001 /* RawDenoiserTests.swift in Sources */,
 				AA0100012AAAAAF100000001 /* ProStoreTests.swift in Sources */,
 				AA0901012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */,
+				AA0901012AAAAA0D00000001 /* LaunchAnimationTests.swift in Sources */,
 				AA0100012AAAAA5C00000001 /* LocalizationTests.swift in Sources */,
 				AA0100012AAAAA1500000001 /* PhotoLoaderTests.swift in Sources */,
 			);
@@ -353,6 +358,7 @@
 				AA0100012AAAAAE200000001 /* RawDenoiserTests.swift in Sources */,
 				AA0100012AAAAAF200000001 /* ProStoreTests.swift in Sources */,
 				AA0902012AAAAA0C00000001 /* OptionKeyTapTests.swift in Sources */,
+				AA0902012AAAAA0D00000001 /* LaunchAnimationTests.swift in Sources */,
 				AA0100012AAAAA5D00000001 /* LocalizationTests.swift in Sources */,
 				AA0100012AAAAA1600000001 /* PhotoLoaderTests.swift in Sources */,
 			);
@@ -495,11 +501,11 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_FILE = "ZaraZara-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ZaraZara;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -541,11 +547,11 @@
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/ZaraZara/Rust";
+				INFOPLIST_FILE = "ZaraZara-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ZaraZara;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (

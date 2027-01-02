@@ -58,6 +58,9 @@ struct ContentView: View {
           .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+          #if os(iOS)
+            ToolbarItem(placement: .title) { LaunchTitle() }
+          #endif
           ToolbarItem(placement: .primaryAction) { addButton }
           ToolbarItem(placement: .primaryAction) { batchButton }
           ToolbarItem(placement: .automatic) {

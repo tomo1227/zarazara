@@ -5,11 +5,14 @@ struct ZaraZaraApp: App {
   @State private var library = PhotoLibrary(store: .app)
   @State private var tuning = TuningModel()
   @State private var pro = ProStore()
+  @State private var launch = LaunchState()
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some Scene {
     WindowGroup {
       ContentView()
+        .overlay { LaunchOverlay() }
+        .environment(launch)
         .environment(library)
         .environment(library.processor)
         .environment(tuning)
