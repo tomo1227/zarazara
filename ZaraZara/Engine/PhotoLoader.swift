@@ -9,6 +9,8 @@ struct PhotoExif: Equatable, Sendable {
   var exposureTime: Double?
   var fNumber: Double?
   var focalLength: Double?
+  /// The camera model.
+  var camera: String?
 }
 
 /// A photo loaded by ``PhotoLoader``: the working raster plus the metadata
@@ -115,6 +117,38 @@ enum PhotoLoader {
     UTType(filenameExtension: filenameExtension)?.conforms(to: .rawImage) == true
   }
 
+  /// The filename a photo should be stored under, for RAW detection.
+  ///
+  /// The iOS photo picker hands over the untouched RAW file but names it
+  /// `.jpeg`, so the contents decide when the extension is not a RAW one.
+  static func storageName(forFileAt url: URL) -> String {
+    let name = url.lastPathComponent
+    guard !isRaw(filenameExtension: url.pathExtension),
+      let rawExtension = rawExtension(fromContentsOf: url)
+    else { return name }
+    return url.deletingPathExtension().lastPathComponent + "." + rawExtension
+  }
+
+  /// Most RAW formats look like plain TIFF to ImageIO. It only finds an image
+  /// in them when the type hint names the right format.
+  private static func rawExtension(fromContentsOf url: URL) -> String? {
+    let identifiers = CGImageSourceCopyTypeIdentifiers() as? [String] ?? []
+    for identifier in identifiers {
+      guard let type = UTType(identifier), type.conforms(to: .rawImage),
+        let filenameExtension = type.preferredFilenameExtension,
+        isRaw(filenameExtension: filenameExtension),
+        let source = CGImageSourceCreateWithURL(
+          url as CFURL, [kCGImageSourceTypeIdentifierHint: identifier] as CFDictionary),
+        // The hint is ignored for files that are clearly something else.
+        CGImageSourceGetType(source) as String? == identifier,
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+        properties[kCGImagePropertyPixelWidth as String] != nil
+      else { continue }
+      return filenameExtension
+    }
+    return nil
+  }
+
   /// The upright preview that the camera stored in a RAW file, to show while
   /// the file is developed. `nil` for other files and for tiny previews.
   @concurrent
@@ -218,18 +252,53 @@ enum PhotoLoader {
 }
 
 extension PhotoExif {
-  /// Extracts ISO, exposure time, F-number and focal length, matching Astrux.
+  /// Short exposures as the fraction cameras show, such as 1/250.
+  var shutterSpeedText: String? {
+    guard let exposureTime, exposureTime > 0 else { return nil }
+    return exposureTime < 0.3
+      ? "1/\(Int((1 / exposureTime).rounded()))" : Self.short(exposureTime)
+  }
+
+  var apertureText: String? { fNumber.map { "f/\(Self.short($0))" } }
+
+  var focalLengthText: String? { focalLength.map { "\(Self.short($0)) mm" } }
+
+  /// The known values as short texts.
+  var texts: [String] {
+    [
+      iso.map { "ISO \($0)" }, shutterSpeedText.map { "\($0) s" }, apertureText, focalLengthText,
+    ].compactMap(\.self)
+  }
+
+  private static func short(_ value: Double) -> String {
+    value.formatted(.number.precision(.fractionLength(0...1)))
+  }
+
+  /// Reads the values without decoding the photo.
+  init?(fileAt url: URL) {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+      let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
+    else { return nil }
+    self.init(properties: properties)
+  }
+
+  /// Extracts ISO, exposure time, F-number and focal length, matching Astrux,
+  /// and the camera model.
   init?(properties: [String: Any]) {
     guard let exif = properties[kCGImagePropertyExifDictionary as String] as? [String: Any] else {
       return nil
     }
+    let tiff = properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
+    let camera = (tiff?[kCGImagePropertyTIFFModel as String] as? String)?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
     self.init(
       iso: (exif[kCGImagePropertyExifISOSpeedRatings as String] as? [Any])?.compactMap {
         ($0 as? NSNumber)?.intValue
       }.first,
       exposureTime: exif[kCGImagePropertyExifExposureTime as String] as? Double,
       fNumber: exif[kCGImagePropertyExifFNumber as String] as? Double,
-      focalLength: exif[kCGImagePropertyExifFocalLength as String] as? Double
+      focalLength: exif[kCGImagePropertyExifFocalLength as String] as? Double,
+      camera: camera?.isEmpty == false ? camera : nil
     )
   }
 }

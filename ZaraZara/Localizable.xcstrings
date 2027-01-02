@@ -71,18 +71,18 @@
         }
       }
     },
-    "All photos are denoised" : {
+    "All" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All photos are denoised"
+            "value" : "All"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべての写真が処理済みです"
+            "value" : "すべて"
           }
         }
       }
@@ -173,6 +173,22 @@
     "BM3D" : {
       "shouldTranslate" : false
     },
+    "Camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラ"
+          }
+        }
+      }
+    },
     "Choose photos or drop them here to get started." : {
       "localizations" : {
         "en" : {
@@ -217,6 +233,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "色差"
+          }
+        }
+      }
+    },
+    "Clear filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear filter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込みを解除"
           }
         }
       }
@@ -301,18 +333,18 @@
         }
       }
     },
-    "Denoise all photos with %@?" : {
+    "Denoised" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Denoise all photos with %@?"
+            "value" : "Denoised"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべての写真を%@で処理しますか？"
+            "value" : "処理済み"
           }
         }
       }
@@ -345,22 +377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ノイズ除去後の写真"
-          }
-        }
-      }
-    },
-    "Denoised photos are hidden." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Denoised photos are hidden."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "処理済みの写真は非表示になっています。"
           }
         }
       }
@@ -531,6 +547,38 @@
     "FFDNet" : {
       "shouldTranslate" : false
     },
+    "File name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File name"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル名"
+          }
+        }
+      }
+    },
+    "Filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込み"
+          }
+        }
+      }
+    },
     "Focal length" : {
       "localizations" : {
         "en" : {
@@ -547,6 +595,22 @@
         }
       }
     },
+    "Format" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "形式"
+          }
+        }
+      }
+    },
     "Free exports left today: %lld" : {
       "localizations" : {
         "en" : {
@@ -559,22 +623,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日の無料書き出し：残り%lld回"
-          }
-        }
-      }
-    },
-    "Hide denoised photos" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide denoised photos"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "処理済みの写真を隠す"
           }
         }
       }
@@ -741,6 +789,22 @@
     },
     "ISO" : {
       "shouldTranslate" : false
+    },
+    "ISO %@ or higher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO %@ or higher"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO %@以上"
+          }
+        }
+      }
     },
     "JPEG (8-bit)" : {
       "localizations" : {
@@ -937,6 +1001,22 @@
         }
       }
     },
+    "No matching photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件に合う写真がありません"
+          }
+        }
+      }
+    },
     "No photo yet" : {
       "localizations" : {
         "en" : {
@@ -988,6 +1068,22 @@
     "Non-local means" : {
       "shouldTranslate" : false
     },
+    "Not denoised" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not denoised"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未処理"
+          }
+        }
+      }
+    },
     "Not denoised yet." : {
       "localizations" : {
         "en" : {
@@ -1004,6 +1100,38 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン"
+          }
+        }
+      }
+    },
     "Original" : {
       "localizations" : {
         "en" : {
@@ -1016,6 +1144,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "元の写真"
+          }
+        }
+      }
+    },
+    "Other than RAW" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other than RAW"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW以外"
           }
         }
       }
@@ -1128,6 +1272,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "処理時間"
+          }
+        }
+      }
+    },
+    "RAW" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RAW"
           }
         }
       }
@@ -1276,18 +1436,34 @@
         }
       }
     },
-    "Show denoised photos" : {
+    "Shooting info" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show denoised photos"
+            "value" : "Shooting info"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "処理済みの写真を表示"
+            "value" : "撮影情報"
+          }
+        }
+      }
+    },
+    "Show on photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show on photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真の上に表示"
           }
         }
       }
@@ -1368,6 +1544,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分割位置 %lldパーセント"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状態"
           }
         }
       }
@@ -1516,6 +1708,22 @@
         }
       }
     },
+    "The filter hides all photos." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filter hides all photos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絞り込みにより、すべての写真が非表示になっています。"
+          }
+        }
+      }
+    },
     "The image or settings are invalid." : {
       "localizations" : {
         "en" : {
@@ -1627,22 +1835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "書き出し回数が無制限"
-          }
-        }
-      }
-    },
-    "Uses the current settings. Photos that are already denoised are skipped." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uses the current settings. Photos that are already denoised are skipped."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現在の設定を使います。処理済みの写真は対象外です。"
           }
         }
       }
@@ -1783,6 +1975,214 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "現像前の画像から似た部分を探し、まとめてノイズを取り除くニューラルネットワークです。YONDより時間がかかります。非圧縮のベイヤー配列のRAWで使えます。GPUで処理します。"
+          }
+        }
+      }
+    },
+    "Select" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて選択"
+          }
+        }
+      }
+    },
+    "Deselect All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deselect All"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての選択を解除"
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld枚を選択中"
+          }
+        }
+      }
+    },
+    "Remove selected photos?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove selected photos?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択した写真を取り除きますか？"
+          }
+        }
+      }
+    },
+    "Removes them from ZaraZara. The original files are not touched." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes them from ZaraZara. The original files are not touched."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZaraZara から取り除きます。元のファイルは変更されません。"
+          }
+        }
+      }
+    },
+    "Removes the chosen photos from ZaraZara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the chosen photos from ZaraZara"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ写真を ZaraZara から取り除きます"
+          }
+        }
+      }
+    },
+    "Denoises the chosen photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denoises the chosen photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ写真のノイズを除去します"
+          }
+        }
+      }
+    },
+    "Denoise photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denoise photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一括処理"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        }
+      }
+    },
+    "Denoise again photos that already have a result" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denoise again photos that already have a result"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済みの写真も処理し直す"
+          }
+        }
+      }
+    },
+    "Photos to denoise: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos to denoise: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理する写真：%lld枚"
+          }
+        }
+      }
+    },
+    "This algorithm skips photos that are not RAW files." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This algorithm skips photos that are not RAW files."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この手法では、RAW以外の写真は対象外です。"
           }
         }
       }

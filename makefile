@@ -23,7 +23,12 @@ test: test-ios
 # StoreKit only serves its test products to a signed app.
 test-ios: XCODE_FLAGS := $(filter-out CODE_SIGNING_ALLOWED=NO,$(XCODE_FLAGS)) \
 	CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+# The app connects to StoreKit before the tests can register the test products,
+# so they only work from the next launch on. A new simulator needs a launch for it.
 test-ios:
+	xcodebuild $(XCODE_FLAGS) -destination '$(TEST_DESTINATION)' \
+		-parallel-testing-enabled NO \
+		-only-testing:ZaraZaraTests/ProStoreTests/testStoreKitConfigurationCanBeRegistered test
 	xcodebuild $(XCODE_FLAGS) -destination '$(TEST_DESTINATION)' \
 		-parallel-testing-enabled NO -test-timeouts-enabled YES \
 		-maximum-test-execution-time-allowance 120 \

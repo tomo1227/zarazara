@@ -9,17 +9,21 @@ final class LibraryPhoto: Identifiable {
   nonisolated let id: String
   let stored: StoredPhoto
   let processor = PhotoProcessor()
+  let isRAW: Bool
   fileprivate(set) var thumbnail: CGImage?
+  fileprivate(set) var exif: PhotoExif?
   fileprivate var hasSavedResult = false
   fileprivate var saving: Task<Void, Never>?
 
   var name: String { stored.url.lastPathComponent }
   var isDenoised: Bool { processor.result != nil || hasSavedResult }
 
-  init(stored: StoredPhoto, thumbnail: CGImage? = nil) {
+  init(stored: StoredPhoto, thumbnail: CGImage? = nil, exif: PhotoExif? = nil) {
     id = stored.id
     self.stored = stored
+    isRAW = PhotoLoader.isRaw(filenameExtension: stored.url.pathExtension)
     self.thumbnail = thumbnail
+    self.exif = exif
   }
 }
 
@@ -65,9 +69,19 @@ final class PhotoLibrary {
   private var isProcessing: Bool { photos.contains { $0.processor.isProcessing } }
 
   /// The photos a batch would denoise. Those with a result keep it.
-  var pendingPhotos: [LibraryPhoto] { photos.filter { !$0.isDenoised } }
+  var pendingPhotos: [LibraryPhoto] { pending(in: nil) }
 
-  var canProcessBatch: Bool { batch == nil && !isProcessing && !pendingPhotos.isEmpty }
+  var canProcessBatch: Bool { canDenoise(in: nil) }
+
+  /// Whether a batch of the photos in `ids` (all of them for `nil`) would
+  /// denoise anything.
+  func canDenoise(in ids: Set<LibraryPhoto.ID>?, redoing: Bool = false) -> Bool {
+    batch == nil && !isProcessing && !pending(in: ids, redoing: redoing).isEmpty
+  }
+
+  private func pending(in ids: Set<LibraryPhoto.ID>?, redoing: Bool = false) -> [LibraryPhoto] {
+    photos.filter { (redoing || !$0.isDenoised) && (ids?.contains($0.id) ?? true) }
+  }
 
   var selected: LibraryPhoto? { photo(selectedID) }
 
@@ -79,6 +93,10 @@ final class PhotoLibrary {
     let restored = store.load().map { LibraryPhoto(stored: $0) }
     photos = restored + photos
     restored.forEach(observeFinish)
+    // Much faster than the thumbnails, and the filter needs all of them.
+    for photo in restored {
+      photo.exif = await store.exif(of: photo.stored)
+    }
     for photo in restored {
       photo.thumbnail = await store.thumbnail(of: photo.stored)
     }
@@ -93,7 +111,8 @@ final class PhotoLibrary {
         rejectedNames.append(url.lastPathComponent)
         continue
       }
-      let photo = LibraryPhoto(stored: stored, thumbnail: thumbnail)
+      let photo = await LibraryPhoto(
+        stored: stored, thumbnail: thumbnail, exif: store.exif(of: stored))
       observeFinish(photo)
       photos.append(photo)
       saveOrder()
@@ -136,12 +155,22 @@ final class PhotoLibrary {
     saveOrder()
   }
 
-  /// Denoises the photos without a result, one after another.
-  func processBatch(with tuning: Tuning) async {
-    guard canProcessBatch else { return }
-    let pending = pendingPhotos
-    batch = Batch(total: pending.count)
-    for photo in pending where batch?.isStopping == false {
+  /// Removes the app's copies of the photos in `ids`; the originals stay.
+  func removePhotos(_ ids: Set<LibraryPhoto.ID>) {
+    for id in photos.map(\.id) where ids.contains(id) {
+      remove(id)
+    }
+  }
+
+  /// Denoises the photos without a result, one after another. With `ids`,
+  /// only those photos are considered. `redoing` replaces existing results.
+  func processBatch(
+    with tuning: Tuning, in ids: Set<LibraryPhoto.ID>? = nil, redoing: Bool = false
+  ) async {
+    guard canDenoise(in: ids, redoing: redoing) else { return }
+    let targets = pending(in: ids, redoing: redoing)
+    batch = Batch(total: targets.count)
+    for photo in targets where batch?.isStopping == false {
       // It may have been removed while the others were denoised.
       if self.photo(photo.id) != nil, await !process(photo, with: tuning) {
         failedNames.append(photo.name)
@@ -172,10 +201,13 @@ final class PhotoLibrary {
       await photo.saving?.value
     }
     let isRemoved = self.photo(photo.id) == nil
+    // An earlier result stays saved when denoising again fails.
+    var hasFailed = false
+    if case .failed = processor.phase { hasFailed = true }
     let isSaved = photo.id == selectedID ? processor.result != nil : photo.hasSavedResult
     // Kept photos would add up to more memory than there is.
     if photo.id != selectedID { processor.reset() }
-    return isRemoved || isSaved
+    return isRemoved || (isSaved && !hasFailed)
   }
 
   private func photo(_ id: LibraryPhoto.ID?) -> LibraryPhoto? {

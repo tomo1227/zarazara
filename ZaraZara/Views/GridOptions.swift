@@ -35,18 +35,29 @@ enum GridTileSize: String, CaseIterable, Identifiable {
     #endif
   }
 
+  /// The size to show when a pinch scales photos of this size.
+  func magnified(by magnification: CGFloat) -> GridTileSize {
+    let width = minimumWidth * max(magnification, 0.01)
+    // Compares ratios, so that both directions take the same effort.
+    return Self.allCases.min {
+      abs(log(width / $0.minimumWidth)) < abs(log(width / $1.minimumWidth))
+    } ?? self
+  }
+
   /// As many columns as an adaptive grid item makes.
   func columnCount(width: CGFloat, spacing: CGFloat) -> Int {
     max(1, Int((width + spacing) / (minimumWidth + spacing)))
   }
 }
 
-/// Chooses the size of the photos in the grid and which ones it shows.
+/// Chooses the size of the photos in the grid and what is written on them.
 struct GridOptionsMenu: View {
-  static let hidesDenoisedKey = "gridHidesDenoised"
+  static let showsNamesKey = "gridShowsNames"
+  static let showsExifKey = "gridShowsExif"
 
   @AppStorage(GridTileSize.storageKey) private var tileSize = GridTileSize.medium
-  @AppStorage(Self.hidesDenoisedKey) private var hidesDenoised = false
+  @AppStorage(Self.showsNamesKey) private var showsNames = false
+  @AppStorage(Self.showsExifKey) private var showsExif = false
 
   var body: some View {
     Menu("View options", systemImage: "square.grid.2x2") {
@@ -56,7 +67,10 @@ struct GridOptionsMenu: View {
         }
       }
       .pickerStyle(.inline)
-      Toggle("Hide denoised photos", isOn: $hidesDenoised)
+      Section("Show on photos") {
+        Toggle("File name", isOn: $showsNames)
+        Toggle("Shooting info", isOn: $showsExif)
+      }
     }
   }
 }

@@ -145,7 +145,82 @@ final class SettingsTests: XCTestCase {
     XCTAssertEqual(left, ["photos.json"])
   }
 
+  func testDraggingChoosesTheRangeOfPhotos() {
+    // Five photos in rows of three, 100 points wide with gaps of 2.
+    func index(_ x: CGFloat, _ y: CGFloat) -> Int {
+      DragSelection.index(at: CGPoint(x: x, y: y), width: 304, columns: 3, spacing: 2, count: 5)
+    }
+    XCTAssertEqual(index(50, 50), 0)
+    XCTAssertEqual(index(303, 50), 2)
+    XCTAssertEqual(index(110, 110), 4)
+    XCTAssertEqual(index(-20, -20), 0)
+    XCTAssertEqual(index(400, 900), 4)
+
+    let ids = ["a", "b", "c", "d", "e"]
+    let adding = DragSelection(from: 1, in: ids, selection: ["e"])
+    XCTAssertEqual(adding.selection(to: 3, in: ids), ["b", "c", "d", "e"])
+    XCTAssertEqual(adding.selection(to: 0, in: ids), ["a", "b", "e"])
+    XCTAssertEqual(adding.selection(to: 3, in: ["a", "b"]), ["b", "e"])
+    let removing = DragSelection(from: 2, in: ids, selection: ["a", "b", "c"])
+    XCTAssertEqual(removing.selection(to: 1, in: ids), ["a"])
+    XCTAssertEqual(removing.selection(to: 2, in: ids), ["a", "b"])
+  }
+
   #if os(macOS)
+    /// Sends real mouse events: the photos are buttons and take them too.
+    @MainActor
+    func testDraggingTheMouseChoosesPhotos() async throws {
+      let (library, _) = try await makeLibrary()
+      let model = SelectionModel()
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
+        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+      window.isReleasedWhenClosed = false
+      window.contentView = NSHostingView(
+        rootView: SelectionRoot(model: model).environment(library))
+      window.makeKeyAndOrderFront(nil)
+      defer { window.close() }
+      try await Task.sleep(for: .milliseconds(500))
+      func send(_ type: NSEvent.EventType, x: CGFloat) async throws {
+        let event = try XCTUnwrap(
+          NSEvent.mouseEvent(
+            with: type, location: CGPoint(x: x, y: 650), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        NSApp.postEvent(event, atStart: false)
+        try await Task.sleep(for: .milliseconds(100))
+      }
+      let ids = library.photos.map(\.id)
+
+      try await send(.leftMouseDown, x: 40)
+      for x in stride(from: 60, through: 260, by: 50) {
+        try await send(.leftMouseDragged, x: CGFloat(x))
+      }
+      XCTAssertEqual(model.selection, Set(ids.prefix(2)), "before the button is released")
+      try await send(.leftMouseUp, x: 260)
+      XCTAssertEqual(model.selection, Set(ids.prefix(2)))
+      // A click still toggles one photo.
+      try await send(.leftMouseDown, x: 40)
+      try await send(.leftMouseUp, x: 40)
+      XCTAssertEqual(model.selection, [ids[1]])
+    }
+
+    @MainActor @Observable
+    final class SelectionModel {
+      var selection = Set<LibraryPhoto.ID>()
+    }
+
+    private struct SelectionRoot: View {
+      @Bindable var model: SelectionModel
+      var body: some View {
+        PhotoGrid(selection: $model.selection, isSelecting: true)
+          // The window would shrink to the grid, which has no width of its own.
+          .frame(width: 1000, height: 700)
+          // The photo size that was chosen in the app must not matter.
+          .defaultAppStorage(UserDefaults(suiteName: "SelectionRoot")!)
+      }
+    }
+
     func testSmallerPhotosMakeMoreColumns() {
       // 4 × 180 and 3 gaps of 2 fit exactly.
       XCTAssertEqual(GridTileSize.medium.columnCount(width: 726, spacing: 2), 4)
@@ -310,6 +385,61 @@ final class SettingsTests: XCTestCase {
     XCTAssertTrue(first.isDenoised)
   }
 
+  func testPinchingChangesTheSizeInTheGrid() {
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 1.1), .medium)
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 1.5), .large)
+    XCTAssertEqual(GridTileSize.medium.magnified(by: 0.6), .small)
+    XCTAssertEqual(GridTileSize.small.magnified(by: 10), .large)
+    XCTAssertEqual(GridTileSize.large.magnified(by: 0), .small)
+  }
+
+  func testFilterCombinesItsConditions() {
+    let exif = PhotoExif(iso: 3200, camera: "A")
+    func matches(_ filter: PhotoFilter, exif: PhotoExif?) -> Bool {
+      filter.matches(isDenoised: true, isRAW: true, exif: exif)
+    }
+    XCTAssertTrue(matches(PhotoFilter(), exif: nil))
+    XCTAssertTrue(
+      matches(
+        PhotoFilter(status: .denoised, format: .raw, minimumISO: 3200, camera: "A"), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(status: .notDenoised, camera: "A"), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(format: .other), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(minimumISO: 6400), exif: exif))
+    XCTAssertFalse(matches(PhotoFilter(minimumISO: 800), exif: nil))
+    XCTAssertFalse(matches(PhotoFilter(camera: "B"), exif: exif))
+  }
+
+  /// The values are there for new photos and after a relaunch.
+  @MainActor
+  func testPhotosAreFilteredByTheirExif() async throws {
+    let (library, store) = try await makeLibrary()
+    let url = try temporaryDirectory().appending(component: "exif.jpg")
+    let properties: [CFString: Any] = [
+      kCGImagePropertyExifDictionary: [
+        kCGImagePropertyExifISOSpeedRatings: [3200], kCGImagePropertyExifExposureTime: 0.004,
+        kCGImagePropertyExifFNumber: 2.8, kCGImagePropertyExifFocalLength: 35,
+      ],
+      kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFModel: "Test Camera"],
+    ]
+    try PhotoCodec.encodeJPEG(
+      PhotoBuffer(width: 8, height: 8, pixels: [UInt16](repeating: .max, count: 256)),
+      propertiesPlist: PropertyListSerialization.data(
+        fromPropertyList: properties, format: .binary, options: 0)
+    ).write(to: url)
+    await library.add(filesAt: [url])
+    let relaunched = PhotoLibrary(store: store)
+    await relaunched.restore()
+
+    for library in [library, relaunched] {
+      XCTAssertEqual(library.photos.count, 4)
+      XCTAssertEqual(library.cameras, ["Test Camera"])
+      let found = library.photos(matching: PhotoFilter(minimumISO: 1600))
+      XCTAssertEqual(found.map(\.name), ["exif.jpg"])
+      XCTAssertEqual(found.first?.exif?.texts, ["ISO 3200", "1/250 s", "f/2.8", "35 mm"])
+      XCTAssertEqual(library.photos(matching: PhotoFilter(format: .other)).count, 4)
+    }
+  }
+
   @MainActor
   func testBatchDenoisesThePhotosWithoutAResult() async throws {
     let (library, _) = try await makeLibrary()
@@ -348,6 +478,48 @@ final class SettingsTests: XCTestCase {
     library.stopBatch()
     await run.value
     XCTAssertEqual(library.pendingPhotos.count, 2)
+  }
+
+  @MainActor
+  func testChosenPhotosAreTheOnlyOnesDenoisedOrRemoved() async throws {
+    let (library, store) = try await makeLibrary()
+    let chosen: Set = [library.photos[0].id, library.photos[2].id]
+    XCTAssertTrue(library.canDenoise(in: chosen))
+    XCTAssertFalse(library.canDenoise(in: []))
+
+    // The photos are not RAW files, so the run fails on each chosen one only.
+    await library.processBatch(with: Tuning(algorithm: .yond), in: chosen)
+    XCTAssertEqual(library.failedNames, ["16.png", "32.png"])
+
+    library.removePhotos(chosen)
+    XCTAssertEqual(library.photos.map(\.name), ["24.png"])
+    XCTAssertEqual(store.load().map(\.id), [library.photos[0].id])
+    library.removePhotos([])
+    XCTAssertEqual(library.photos.count, 1)
+  }
+
+  @MainActor
+  func testBatchCanReplaceResults() async throws {
+    let (library, _) = try await makeLibrary()
+    await library.processBatch(with: Tuning())
+    let chosen: Set = [library.photos[1].id]
+    XCTAssertFalse(library.canDenoise(in: chosen))
+    XCTAssertTrue(library.canDenoise(in: chosen, redoing: true))
+
+    await library.processBatch(with: Tuning(algorithm: .median), in: chosen, redoing: true)
+    XCTAssertTrue(library.failedNames.isEmpty)
+    let expected: [DenoiseAlgorithm] = [.bilateral, .median, .bilateral]
+    for (photo, algorithm) in zip(library.photos, expected) {
+      library.select(photo.id)
+      try await wait("restored") { photo.processor.phase == .done }
+      XCTAssertEqual(photo.processor.resultTuning?.algorithm, algorithm)
+    }
+    library.deselect()
+
+    // The photos are not RAW files. The earlier result must not hide that.
+    await library.processBatch(with: Tuning(algorithm: .yond), in: chosen, redoing: true)
+    XCTAssertEqual(library.failedNames, ["24.png"])
+    XCTAssertTrue(library.photos[1].isDenoised)
   }
 
   func testEffectiveSettingsIgnoreHiddenParameters() {

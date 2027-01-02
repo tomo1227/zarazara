@@ -12,8 +12,12 @@ struct ContentView: View {
   @Environment(TuningModel.self) private var tuning
   @Environment(ProStore.self) private var pro
   @State private var isLicensesShown = false
-  @State private var isBatchConfirmationShown = false
+  @State private var batchRequest: BatchRequest?
   @State private var isDropTargeted = false
+  private let filter = StoredPhotoFilter()
+  @State private var isSelecting = false
+  @State private var selection = Set<LibraryPhoto.ID>()
+  @State private var isSelectionRemoveShown = false
   #if os(iOS)
     @State private var pickedPhotos: [PhotosPickerItem] = []
   #else
@@ -23,9 +27,19 @@ struct ContentView: View {
   var body: some View {
     @Bindable var pro = pro
     NavigationStack {
-      PhotoGrid()
+      PhotoGrid(selection: $selection, isSelecting: isSelecting)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-          if let batch = library.batch { BatchBar(batch: batch) }
+          if let batch = library.batch {
+            BatchBar(batch: batch)
+          } else if isSelecting {
+            SelectionBar(
+              count: shownSelection.count,
+              canDenoise: library.canDenoise(in: shownSelection, redoing: true),
+              onDenoise: {
+                if pro.unlockBatch() { batchRequest = BatchRequest(photoIDs: shownSelection) }
+              },
+              onRemove: { isSelectionRemoveShown = true })
+          }
         }
         #if os(macOS)
           // Files keep their name and extension, which RAW detection needs.
@@ -57,13 +71,41 @@ struct ContentView: View {
         #if os(iOS)
           .navigationBarTitleDisplayMode(.inline)
         #endif
-        .toolbar {
-          ToolbarItem(placement: .primaryAction) { addButton }
-          ToolbarItem(placement: .primaryAction) { batchButton }
-          ToolbarItem(placement: .automatic) {
-            GridOptionsMenu().disabled(library.photos.isEmpty)
+        .sheet(item: $batchRequest) { BatchSheet(request: $0) }
+        .confirmationDialog(
+          "Remove selected photos?", isPresented: $isSelectionRemoveShown,
+          titleVisibility: .visible
+        ) {
+          Button("Remove", role: .destructive) {
+            library.removePhotos(shownSelection)
+            selection = []
           }
-          ToolbarItem(placement: .automatic) { moreMenu }
+        } message: {
+          Text("Removes them from ZaraZara. The original files are not touched.")
+        }
+        .toolbar {
+          #if os(iOS)
+            ToolbarItem(placement: .title) { LaunchTitle() }
+          #endif
+          if isSelecting {
+            // Only what helps to choose photos.
+            ToolbarItem(placement: .primaryAction) { selectAllButton }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) { selectButton }
+          } else {
+            ToolbarItem(placement: .primaryAction) { addButton }
+            ToolbarItem(placement: .primaryAction) { batchButton }
+            ToolbarItem(placement: .primaryAction) { selectButton }
+            ToolbarItem(placement: .automatic) {
+              FilterMenu().disabled(library.photos.isEmpty)
+            }
+            #if os(macOS)
+              ToolbarItem(placement: .automatic) {
+                GridOptionsMenu().disabled(library.photos.isEmpty)
+              }
+            #endif
+            ToolbarItem(placement: .automatic) { moreMenu }
+          }
         }
         .sheet(isPresented: $isLicensesShown) {
           LicensesView()
@@ -115,23 +157,52 @@ struct ContentView: View {
 
   private var batchButton: some View {
     Button("Denoise all", systemImage: "wand.and.stars") {
-      if pro.unlockBatch() { isBatchConfirmationShown = true }
+      if pro.unlockBatch() {
+        batchRequest = BatchRequest(photoIDs: Set(library.photos.map(\.id)))
+      }
     }
     .disabled(!library.canProcessBatch)
-    .confirmationDialog(
-      "Denoise all photos with \(tuning.value.algorithm.title)?",
-      isPresented: $isBatchConfirmationShown, titleVisibility: .visible
+  }
+
+  /// The chosen photos the grid shows. A filter may hide some of the chosen.
+  private var shownSelection: Set<LibraryPhoto.ID> {
+    selection.intersection(library.photos(matching: filter.value).map(\.id))
+  }
+
+  private var selectButton: some View {
+    Button(
+      isSelecting ? "Done" : "Select", systemImage: isSelecting ? "xmark" : "checkmark.circle"
     ) {
-      Button("Denoise") {
-        Task { await library.processBatch(with: tuning.value) }
+      withAnimation(.snappy) {
+        isSelecting.toggle()
+        selection = []
       }
-    } message: {
-      Text("Uses the current settings. Photos that are already denoised are skipped.")
     }
+    .help(isSelecting ? "Done" : "Select")
+    // Leaving the mode must stay possible after the last photo is removed.
+    .disabled(library.photos.isEmpty && !isSelecting)
+  }
+
+  private var selectAllButton: some View {
+    let visible = Set(library.photos(matching: filter.value).map(\.id))
+    let isAllSelected = !visible.isEmpty && shownSelection == visible
+    return Button(
+      isAllSelected ? "Deselect All" : "Select All",
+      systemImage: isAllSelected ? "checklist.unchecked" : "checklist.checked"
+    ) {
+      selection = isAllSelected ? [] : visible
+    }
+    .help(isAllSelected ? "Deselect All" : "Select All")
+    .disabled(visible.isEmpty)
   }
 
   private var moreMenu: some View {
     Menu("More", systemImage: "ellipsis") {
+      #if os(iOS)
+        // One more button in the bar would leave no room for the title.
+        GridOptionsMenu().disabled(library.photos.isEmpty)
+        Divider()
+      #endif
       if pro.isPro {
         if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
           Link("Manage subscription", destination: url)

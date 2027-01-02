@@ -54,6 +54,11 @@ final class ProStoreTests: XCTestCase {
       return session
     }
 
+    /// `make test` runs this alone first: see the makefile.
+    func testStoreKitConfigurationCanBeRegistered() throws {
+      _ = try makeSession()
+    }
+
     private func wait(for store: ProStore, toBePro isPro: Bool) async throws {
       for _ in 0..<150 where store.isPro != isPro {
         try await Task.sleep(for: .milliseconds(100))
